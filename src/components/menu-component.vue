@@ -61,6 +61,12 @@ const menuOptions = computed(() => [
     key: '/autologin',
   },
   {
+    label: '快速登录（管理员）',
+    icon: renderIcon(OpenIcon),
+    show: user.hasPermission('menu.autologin') && !!config.config["autologin.enable"],
+    key: '/autologin/admin',
+  },
+  {
     label: 'Frp',
     icon: renderIcon(FrpAuthIcon),
     key: '/frp',

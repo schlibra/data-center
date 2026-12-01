@@ -152,6 +152,13 @@ import {
   getAutoLoginList,
   getAutoLoginLink
 } from "@/api/autologin/autologin.js";
+import {
+  getAdminAutoLoginInfo,
+  getAdminAutoLoginList,
+  createAdminAutoLogin,
+  updateAdminAutoLogin,
+  deleteAdminAutoLogin,
+} from "@/api/autologin/admin-autologin.js"
 
 export {
   getAdminGroupList,
@@ -259,5 +266,10 @@ export {
   shutdownPveLxcStatus,
   listPveLxc,
   getAutoLoginLink,
-  getAutoLoginList
+  getAutoLoginList,
+  getAdminAutoLoginInfo,
+  getAdminAutoLoginList,
+  createAdminAutoLogin,
+  updateAdminAutoLogin,
+  deleteAdminAutoLogin,
 }

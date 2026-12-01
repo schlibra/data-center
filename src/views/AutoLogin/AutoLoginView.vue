@@ -57,9 +57,9 @@ async function openLogin(item) {
       targetWindow.postMessage({autologin: data.data}, data.url)
     }, 100)
     window.addEventListener("message", e => {
-	  if (e.data.autoLoginReady) {
-		clearInterval(timer)
-	  }
+      if (e.data.autoLoginReady) {
+        clearInterval(timer)
+      }
     })
   }
 }

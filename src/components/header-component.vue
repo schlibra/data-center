@@ -21,6 +21,7 @@ const titleList = {
   '/register': '注册',
   '/developer': '开发者功能',
   '/autologin': '快速登录',
+  '/autologin/admin': '自动登录（管理员）',
   '/frp/token': 'Frp Token管理',
   '/frp/rule': 'Frp 端口规则管理',
   '/frp/client': 'Frp 客户端管理',

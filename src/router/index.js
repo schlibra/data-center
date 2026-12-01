@@ -24,6 +24,11 @@ const router = createRouter({
       component: () => import("@/views/AutoLogin/AutoLoginView.vue")
     },
     {
+      path: '/autologin/admin',
+      name: 'auto login admin',
+      component: () => import("@/views/AutoLogin/AutoLoginAdminView.vue")
+    },
+    {
       path: '/frp/token',
       name: 'frp token',
       component: () => import("@/views/Frp/FrpTokenView.vue")
