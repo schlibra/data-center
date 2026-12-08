@@ -15,6 +15,7 @@ var tableList = map[string]repository.Repository{
 	"frp-token":   new(repository.FrpToken),
 	"mail-domain": new(repository.MailDomain),
 	"settings":    new(repository.Settings),
+	"auto-login":  new(repository.AutoLogin),
 }
 
 func createTable(name string) {

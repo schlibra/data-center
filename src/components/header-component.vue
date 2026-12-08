@@ -10,8 +10,10 @@ import {
 import { useThemeStore } from '@/stores/theme.js'
 import {getConfig} from "@/api/config.js";
 import {event} from "@/utils/event.js";
+import {useDialog} from "naive-ui";
 
 const theme = useThemeStore()
+const dialog = useDialog()
 const siteName = ref('')
 
 const urlPath = ref(location.pathname)
@@ -50,6 +52,7 @@ const titleList = {
 }
 const titleText = computed(() => titleList[urlPath.value])
 const showRefresh = computed(() => urlPath.value !== '/login' && urlPath.value !== '/register' && urlPath.value !== '/404')
+const refreshCount = ref(0)
 setInterval(() => {
   urlPath.value = location.pathname
   document.title = titleText.value
@@ -58,6 +61,40 @@ const handleRefresh = () => {
   event.emit('trigger-refresh')
   event.emit('trigger-menu-refresh')
   loadDataList()
+  refreshCount.value += 1
+  setTimeout(() => {
+    refreshCount.value = 0
+  }, 1000)
+  if (refreshCount.value === 5) {
+    dialog.warning({
+      title: '清空缓存',
+      content: '是否清空页面缓存？',
+      positiveText: '确定',
+      negativeText: '取消',
+      maskClosable: false,
+      closable: false,
+      closeOnEsc: false,
+      onNegativeClick() {
+        refreshCount.value = 0
+      },
+      onPositiveClick() {
+        caches.keys().then(
+            keys => keys.forEach(item => {
+              caches.delete(item)
+            })
+        )
+        dialog.success({
+          title: '提示',
+          content: '缓存清空成功',
+          positiveText: '确定',
+          maskClosable: false,
+          onPositiveClick() {
+            location.reload()
+          }
+        })
+      }
+    })
+  }
 }
 async function loadSiteName() {
   let [status, data] = await getConfig("site.name")
