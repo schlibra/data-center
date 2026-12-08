@@ -23,6 +23,10 @@ const siteTypeOptions = [
   {
     label: '1Panel',
     value: '1panel'
+  },
+  {
+    label: 'v2rayA',
+    value: 'v2raya'
   }
 ]
 
@@ -151,7 +155,7 @@ function deleteAutoLogin(row) {
 async function submitModal() {
   showModal.value = false
   if (createAutoLogin.value) {
-    let [status, data] = await createAdminAutoLogin(autoLoginName.value, autoLoginLink.value, autoLoginType.value, autoLoginIcon.value, autoLoginUsername.value, autoLoginPassword.value)
+    let [status, data] = await createAdminAutoLogin(autoLoginLink.value, autoLoginType.value, autoLoginIcon.value, autoLoginName.value, autoLoginUsername.value, autoLoginPassword.value)
     if (status) {
       message.success('创建成功')
       await loadDataList()
@@ -163,7 +167,7 @@ async function submitModal() {
       })
     }
   } else {
-    let [status, data] = await updateAdminAutoLogin(autoLoginId.value, autoLoginName.value, autoLoginLink.value, autoLoginType.value, autoLoginIcon.value, autoLoginUsername.value, autoLoginPassword.value)
+    let [status, data] = await updateAdminAutoLogin(autoLoginId.value, autoLoginLink.value, autoLoginType.value, autoLoginIcon.value, autoLoginName.value, autoLoginUsername.value, autoLoginPassword.value)
     if (status) {
       message.success('更新成功')
       await loadDataList()

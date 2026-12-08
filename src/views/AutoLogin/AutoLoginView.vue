@@ -1,5 +1,5 @@
 <script setup>
-import {onMounted} from "vue";
+import {onMounted, ref} from "vue";
 import {getAutoLoginLink, getAutoLoginList, getUserInfo} from "@/api/index.js";
 import {useDialog, useLoadingBar, useMessage} from "naive-ui";
 import {useAutoLoginStore, useUserStore} from "@/stores/index.js";
@@ -10,6 +10,7 @@ const loadingBar = useLoadingBar()
 
 const user = useUserStore()
 const autoLogins = useAutoLoginStore()
+const scriptMeta = ref("")
 
 const dialogError = content => {
   dialog.error({
@@ -64,9 +65,25 @@ async function openLogin(item) {
     })
   }
 }
-
+function checkSupport(site) {
+  if (scriptMeta.value.status) {
+    return scriptMeta.value.autoLoginSupportSites.indexOf(site) > -1
+  } else {
+    return false
+  }
+}
 onMounted(() => {
   loadDataList()
+  const timer = setInterval(()=> {
+    const meta = document.querySelector('meta[name="sch-data-center-script"]')
+    if (meta) {
+      const data = JSON.parse(meta.content)
+      if (data.status) {
+        scriptMeta.value = data
+        clearInterval(timer)
+      }
+    }
+  }, 100)
 })
 </script>
 
@@ -75,15 +92,21 @@ onMounted(() => {
     <template #header>
       <n-h1 prefix="bar">快速登录</n-h1>
     </template>
-    <n-space>
-      <template v-for="item in autoLogins.autoLogins" :key="item.id">
-        <n-space vertical align="center">
-          <n-button style="width: 64px !important;height: 64px!important;" @click="openLogin(item)">
-            <n-avatar :src="item.icon" style="width: 40px!important;height: 40px!important;"></n-avatar>
-          </n-button>
-          <n-text>{{item.name}}</n-text>
-        </n-space>
-      </template>
+    <n-space vertical>
+      <n-alert type="success" v-if="scriptMeta.status">已安装快速登录辅助脚本 (v{{scriptMeta.version}})</n-alert>
+      <n-alert type="error" v-else>没有安装快速登录辅助脚本，将无法使用快速登录功能，<n-a href="/data-center-script.user.js">点击安装脚本</n-a></n-alert>
+      <n-space>
+        <template v-for="item in autoLogins.autoLogins" :key="item.id">
+          <n-space vertical align="center">
+            <n-button :disabled="!checkSupport(item.site)" style="width: 64px !important;height: 64px!important;" @click="openLogin(item)">
+              <n-avatar :src="item.icon" style="width: 40px!important;height: 40px!important;"></n-avatar>
+            </n-button>
+            <n-text :style="checkSupport(item.site) ? '':'color: gray'">{{item.name}}</n-text>
+            <n-text type="error" style="font-size: 12px!important;" v-if="!scriptMeta.status">未安装脚本</n-text>
+            <n-text type="warning" style="font-size: 12px!important;" v-else-if="!checkSupport(item.site)">脚本不支持该站点</n-text>
+          </n-space>
+        </template>
+      </n-space>
     </n-space>
   </n-card>
 </template>
