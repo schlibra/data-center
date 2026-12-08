@@ -75,16 +75,16 @@ onMounted(() => {
     <template #header>
       <n-h1 prefix="bar">快速登录</n-h1>
     </template>
-    <n-grid>
-      <n-grid-item v-for="item in autoLogins.autoLogins" :key="item.id">
-        <n-button size="large" style="height: 80px!important;" @click="openLogin(item)">
-          <n-space justify="center">
-            <n-avatar :src="item.icon"></n-avatar>
-            <n-text>{{item.name}}</n-text>
-          </n-space>
-        </n-button>
-      </n-grid-item>
-    </n-grid>
+    <n-space>
+      <template v-for="item in autoLogins.autoLogins" :key="item.id">
+        <n-space vertical align="center">
+          <n-button style="width: 64px !important;height: 64px!important;" @click="openLogin(item)">
+            <n-avatar :src="item.icon" style="width: 40px!important;height: 40px!important;"></n-avatar>
+          </n-button>
+          <n-text>{{item.name}}</n-text>
+        </n-space>
+      </template>
+    </n-space>
   </n-card>
 </template>
 
