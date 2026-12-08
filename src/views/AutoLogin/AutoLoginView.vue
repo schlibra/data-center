@@ -1,10 +1,11 @@
 <script setup>
 import {onMounted} from "vue";
 import {getAutoLoginLink, getAutoLoginList, getUserInfo} from "@/api/index.js";
-import {useDialog, useLoadingBar} from "naive-ui";
+import {useDialog, useLoadingBar, useMessage} from "naive-ui";
 import {useAutoLoginStore, useUserStore} from "@/stores/index.js";
 
 const dialog = useDialog()
+const message = useMessage()
 const loadingBar = useLoadingBar()
 
 const user = useUserStore()
