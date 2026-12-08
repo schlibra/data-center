@@ -27,6 +27,14 @@ const siteTypeOptions = [
   {
     label: 'v2rayA',
     value: 'v2raya'
+  },
+  {
+    label: '思源笔记',
+    value: 'siyuannote'
+  },
+  {
+    label: '青龙面板',
+    value: 'qinglong'
   }
 ]
 

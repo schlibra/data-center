@@ -10,6 +10,7 @@ const loadingBar = useLoadingBar()
 
 const user = useUserStore()
 const autoLogins = useAutoLoginStore()
+const scriptLatest = "1.0.1"
 const scriptMeta = ref("")
 
 const dialogError = content => {
@@ -93,7 +94,10 @@ onMounted(() => {
       <n-h1 prefix="bar">快速登录</n-h1>
     </template>
     <n-space vertical>
-      <n-alert type="success" v-if="scriptMeta.status">已安装快速登录辅助脚本 (v{{scriptMeta.version}})</n-alert>
+      <template v-if="scriptMeta.status">
+        <n-alert type="success" v-if="scriptMeta.version === scriptLatest">已安装快速登录辅助脚本 (v{{scriptMeta.version}})</n-alert>
+        <n-alert type="warning" v-else>已安装快速登录辅助脚本v{{scriptMeta.version}}，最新版本v{{scriptLatest}}，<n-a href="/data-center-script.user.js">点击更新脚本</n-a></n-alert>
+      </template>
       <n-alert type="error" v-else>没有安装快速登录辅助脚本，将无法使用快速登录功能，<n-a href="/data-center-script.user.js">点击安装脚本</n-a></n-alert>
       <n-space>
         <template v-for="item in autoLogins.autoLogins" :key="item.id">
