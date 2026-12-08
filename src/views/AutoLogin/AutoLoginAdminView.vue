@@ -1,18 +1,47 @@
 <script setup>
-import {h, onMounted} from "vue";
-import {NA, NAvatar, NButton, NFlex, useDialog, useLoadingBar} from "naive-ui";
-import {getAdminAutoLoginList, getUserInfo} from "@/api/index.js";
+import {h, onMounted, ref} from "vue";
+import {NA, NAvatar, NButton, NFlex, useDialog, useLoadingBar, useMessage} from "naive-ui";
+import {
+  createAdminAutoLogin,
+  deleteAdminAutoLogin,
+  getAdminAutoLoginList,
+  getUserInfo,
+  updateAdminAutoLogin
+} from "@/api/index.js";
 import {useAdminAutoLoginStore, useUserStore} from "@/stores/index.js";
 
 const dialog = useDialog()
+const message = useMessage()
 const loadingBar = useLoadingBar()
 const user = useUserStore()
 const adminAutoLogin = useAdminAutoLoginStore()
+
+const showModal = ref(false)
+const createAutoLogin = ref(false)
+
+const siteTypeOptions = [
+  {
+    label: '1Panel',
+    value: '1panel'
+  }
+]
+
+const autoLoginId = ref('')
+const autoLoginName = ref('')
+const autoLoginLink = ref('')
+const autoLoginType = ref('')
+const autoLoginIcon = ref('')
+const autoLoginUsername = ref('')
+const autoLoginPassword = ref('')
 
 const columns = [
   {
     title: 'ID',
     key: 'id',
+  },
+  {
+    title: '站点名称',
+    key: 'name'
   },
   {
     title: '链接',
@@ -29,17 +58,13 @@ const columns = [
     key: 'site'
   },
   {
-    title: '图片',
+    title: '图标',
     key: 'icon',
     render(row) {
       return h(NAvatar, {
         src: row.icon
       })
     }
-  },
-  {
-    title: '站点名称',
-    key: 'name'
   },
   {
     title: '用户名',
@@ -63,13 +88,94 @@ const columns = [
     key: 'action',
     render(row) {
       return h(NFlex, {}, [
-          h(NButton, {type: 'warning'}, '编辑'),
-          h(NButton, {type: 'error'}, '删除'),
+          h(NButton, {
+            type: 'warning',
+            onClick() {
+              openUpdateModal(row)
+            }
+          }, '编辑'),
+          h(NButton, {
+            type: 'error',
+            onClick() {
+              deleteAutoLogin(row)
+            }
+          }, '删除'),
       ])
     }
   }
 ]
 
+function openCreateModal() {
+  autoLoginId.value = ''
+  autoLoginName.value = ''
+  autoLoginLink.value = ''
+  autoLoginType.value = ''
+  autoLoginIcon.value = ''
+  autoLoginUsername.value = ''
+  autoLoginPassword.value = ''
+  createAutoLogin.value = true
+  showModal.value = true
+}
+function openUpdateModal(row) {
+  autoLoginId.value = row.id
+  autoLoginName.value = row.name
+  autoLoginLink.value = row.url
+  autoLoginType.value = row.site
+  autoLoginIcon.value = row.icon
+  autoLoginUsername.value = row.username
+  autoLoginPassword.value = row.password
+  createAutoLogin.value = false
+  showModal.value = true
+}
+function deleteAutoLogin(row) {
+  dialog.info({
+    title: '确认删除',
+    content: `是否删除站点：${row.name}？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    async onPositiveClick() {
+      let [status, data] = await deleteAdminAutoLogin(row.id)
+      if (status) {
+        message.success('删除成功')
+        await loadDataList()
+      } else {
+        dialog.error({
+          title: '删除失败',
+          content: data,
+          positiveText: '取消'
+        })
+      }
+    }
+  })
+}
+async function submitModal() {
+  showModal.value = false
+  if (createAutoLogin.value) {
+    let [status, data] = await createAdminAutoLogin(autoLoginName.value, autoLoginLink.value, autoLoginType.value, autoLoginIcon.value, autoLoginUsername.value, autoLoginPassword.value)
+    if (status) {
+      message.success('创建成功')
+      await loadDataList()
+    } else {
+      dialog.error({
+        title: '创建失败',
+        content: data,
+        positiveText: '取消'
+      })
+    }
+  } else {
+    let [status, data] = await updateAdminAutoLogin(autoLoginId.value, autoLoginName.value, autoLoginLink.value, autoLoginType.value, autoLoginIcon.value, autoLoginUsername.value, autoLoginPassword.value)
+    if (status) {
+      message.success('更新成功')
+      await loadDataList()
+    } else {
+      dialog.error({
+        title: '更新失败',
+        content: data,
+        positiveText: '取消'
+      })
+    }
+  }
+}
 const dialogError = content => {
   dialog.error({
     title: '数据获取失败',
@@ -112,10 +218,50 @@ onMounted(() => {
       <n-h1 prefix="bar">自动登录（管理员）</n-h1>
     </template>
     <n-flex>
-      <n-button type="primary" size="large">创建登录</n-button>
+      <n-button @click="openCreateModal()" type="primary" size="large">创建登录</n-button>
       <n-data-table :columns="columns" :data="adminAutoLogin.autoLogins"></n-data-table>
     </n-flex>
+    <n-modal v-model:show="showModal">
+      <n-card style="max-width: 400px;" size="large">
+        <template #header>
+          <n-h1>{{createAutoLogin ? '创建' : '编辑'}}自动登录</n-h1>
+        </template>
+        <n-form>
+          <n-form-item label="ID" v-if="!createAutoLogin">
+            <n-input disabled readonly v-model:value="autoLoginId"></n-input>
+          </n-form-item>
+          <n-form-item label="站点名称">
+            <n-input v-model:value="autoLoginName"></n-input>
+          </n-form-item>
+          <n-form-item label="站点链接">
+            <n-input v-model:value="autoLoginLink"></n-input>
+          </n-form-item>
+          <n-form-item label="站点类型">
+            <n-select :options="siteTypeOptions" v-model:value="autoLoginType"></n-select>
+          </n-form-item>
+          <n-form-item label="站点图标">
+            <n-space>
+              <n-input v-model:value="autoLoginIcon"></n-input>
+              <n-avatar :src="autoLoginIcon"></n-avatar>
+            </n-space>
+          </n-form-item>
+          <n-form-item label="用户名">
+            <n-input v-model:value="autoLoginUsername"></n-input>
+          </n-form-item>
+          <n-form-item label="密码">
+            <n-input v-model:value="autoLoginPassword" type="password" show-password-on="click"></n-input>
+          </n-form-item>
+        </n-form>
+        <template #action>
+          <n-flex justify="end">
+            <n-button size="large" @click="showModal = false">取消</n-button>
+            <n-button type="primary" size="large" @click="submitModal()">确定</n-button>
+          </n-flex>
+        </template>
+      </n-card>
+    </n-modal>
   </n-card>
+
 </template>
 
 <style>
