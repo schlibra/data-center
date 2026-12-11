@@ -13,9 +13,11 @@ LDFLAGS     := -s -w \
                -X 'main.GitCommit=$(COMMIT)' \
                -X 'main.BuildTime=$(BUILD_TIME)'
 
-.PHONY: all run-backend run-frontend
+.PHONY: all build-all run-backend run-frontend
 
-all: clean prepare linux windows darwin
+all: clean prepare build-all
+
+build-all: linux windows darwin
 
 linux: linux-amd64 linux-386 linux-arm64 linux-arm
 
@@ -52,16 +54,18 @@ define build-bin
 		EXT=;\
 	fi;\
 	if [ "$(1)" = "darwin" ]; then\
-		UPX_FLAG=--force-macos;\
+		ORIG_NAME=;\
 	else\
-		UPX_FLAG=;\
+		ORIG_NAME=-original;\
 	fi;\
 	echo "    Building original binary";\
-	CGO_ENABLED=0 GOOS=$(1) GOARCH=$(2) go build -ldflags "$(LDFLAGS)" -o $(OUTPUT_DIR)/$(APP_NAME)-$(1)-$(2)-original$$EXT $(SRC_DIR);\
-	echo "    Building upx binary";\
-	upx -q -$(UPX_LEVEL) $(OUTPUT_DIR)/$(APP_NAME)-$(1)-$(2)-original$$EXT -o $(OUTPUT_DIR)/$(APP_NAME)-$(1)-$(2)$$EXT $$UPX_FLAG;\
-	echo "    Cleaning up original binary";\
-	rm -vf $(OUTPUT_DIR)/$(APP_NAME)-$(1)-$(2)-original$$EXT;
+	CGO_ENABLED=0 GOOS=$(1) GOARCH=$(2) go build -ldflags "$(LDFLAGS)" -o $(OUTPUT_DIR)/$(APP_NAME)-$(1)-$(2)$$ORIG_NAME$$EXT $(SRC_DIR);\
+	if [ "$(1)" != "darwin" ]; then\
+		echo "    Building upx binary";\
+		upx -q -$(UPX_LEVEL) $(OUTPUT_DIR)/$(APP_NAME)-$(1)-$(2)-original$$EXT -o $(OUTPUT_DIR)/$(APP_NAME)-$(1)-$(2)$$EXT $$UPX_FLAG;\
+		echo "    Cleaning up original binary";\
+		rm -vf $(OUTPUT_DIR)/$(APP_NAME)-$(1)-$(2)-original$$EXT;\
+	fi;
 endef
 
 linux-amd64:
