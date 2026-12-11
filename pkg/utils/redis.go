@@ -24,6 +24,9 @@ func NewRedis() (*Redis, error) {
 		Password: cfg.Redis.Password,
 		DB:       cfg.Redis.Index,
 	})
+	defer func(rdb *redis.Client) {
+		_ = rdb.Close()
+	}(rdb)
 	result, err := rdb.Ping(ctx).Result()
 	if err != nil {
 		return nil, err
