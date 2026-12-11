@@ -5,6 +5,7 @@ OUTPUT_DIR	?= build
 VERSION		?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 COMMIT      ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
 BUILD_TIME  ?= $(shell date -u '+%Y-%m-%d_%H:%M:%S')
+GOOS		?= $(shell go env GOOS)
 
 UPX_LEVEL	?= 9
 
@@ -23,7 +24,7 @@ linux: linux-amd64 linux-386 linux-arm64 linux-arm
 
 windows: windows-amd64 windows-386 windows-arm64
 
-darwin: darwin-amd64 darwin-arm64
+darwin: darwin-amd64 darwin-arm64 darwin-universal
 
 prepare: make-dir build-frontend install-swaggo build-docs
 
@@ -94,6 +95,13 @@ darwin-amd64:
 
 darwin-arm64:
 	$(call build-bin,darwin,arm64)
+
+darwin-universal:
+	@if [ "$(GOOS)" = "darwin" ]; then\
+		lipo -create -output $(OUTPUT_DIR)/data-center-darwin-universal $(OUTPUT_DIR)/data-center-darwin-arm64 $(OUTPUT_DIR)/data-center-darwin-amd64;\
+	else\
+		echo "Not darwin, skip universal";\
+	fi;
 
 clean:
 	@echo "Cleaning up"
