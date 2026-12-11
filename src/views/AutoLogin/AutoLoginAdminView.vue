@@ -35,6 +35,10 @@ const siteTypeOptions = [
   {
     label: '青龙面板',
     value: 'qinglong'
+  },
+  {
+    label: 'OpenList',
+    value: 'openlist'
   }
 ]
 
@@ -50,14 +54,18 @@ const columns = [
   {
     title: 'ID',
     key: 'id',
+    width: 40,
+    fixed: 'left'
   },
   {
     title: '站点名称',
-    key: 'name'
+    key: 'name',
+    width: 150
   },
   {
     title: '链接',
     key: 'url',
+    width: 300,
     render(row) {
       return h(NA, {
         href: row.url,
@@ -67,11 +75,13 @@ const columns = [
   },
   {
     title: '站点类型',
-    key: 'site'
+    key: 'site',
+    width: 150
   },
   {
     title: '图标',
     key: 'icon',
+    width: 80,
     render(row) {
       return h(NAvatar, {
         src: row.icon
@@ -80,11 +90,16 @@ const columns = [
   },
   {
     title: '用户名',
-    key: 'username'
+    key: 'username',
+    width: 120
   },
   {
     title: '密码',
     key: 'password',
+    width: 350,
+    ellipsis: {
+      tooltip: true
+    },
     render(row) {
       return h(
           'span',
@@ -98,6 +113,8 @@ const columns = [
   {
     title: '操作',
     key: 'action',
+    width: 200,
+    fixed: 'right',
     render(row) {
       return h(NFlex, {}, [
           h(NButton, {
@@ -231,7 +248,7 @@ onMounted(() => {
     </template>
     <n-flex>
       <n-button @click="openCreateModal()" type="primary" size="large">创建登录</n-button>
-      <n-data-table :columns="columns" :data="adminAutoLogin.autoLogins"></n-data-table>
+      <n-data-table :scroll-x="1400" :columns="columns" :data="adminAutoLogin.autoLogins"></n-data-table>
     </n-flex>
     <n-modal v-model:show="showModal">
       <n-card style="max-width: 400px;" size="large">

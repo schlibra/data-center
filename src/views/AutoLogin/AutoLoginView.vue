@@ -10,7 +10,7 @@ const loadingBar = useLoadingBar()
 
 const user = useUserStore()
 const autoLogins = useAutoLoginStore()
-const scriptLatest = "1.0.1"
+const scriptLatest = "1.0.2"
 const scriptMeta = ref("")
 
 const dialogError = content => {
