@@ -18,19 +18,19 @@ async function getMailList(domain, id) {
         return apiError(e)
     }
 }
-async function createMailList(domain, email, password, username) {
+async function createMailList(domain, email, username, password) {
     try {
         return apiBack(await axios.post(`/api/mail/list/${domain}`, {
-            email, password, username
+            email, username, password
         }, token.config))
     } catch (e) {
         return apiError(e)
     }
 }
-async function updateMailList(domain, recordId, email, password, username) {
+async function updateMailList(domain, recordId, email, username, password) {
     try {
         return apiBack(await axios.put(`/api/mail/list/${domain}/${recordId}`, {
-            email, password, username
+            email, username, password
         }, token.config))
     } catch (e) {
         return apiError(e)
