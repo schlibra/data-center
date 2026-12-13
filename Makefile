@@ -28,6 +28,9 @@ darwin: darwin-amd64 darwin-arm64 darwin-universal
 
 prepare: make-dir build-frontend install-swaggo build-docs
 
+run:
+	@$(MAKE) -j2 run-frontend run-backend
+
 run-frontend:
 	@yarn dev --host
 
