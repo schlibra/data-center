@@ -1,8 +1,9 @@
 <script setup>
-import {onMounted, ref} from "vue";
+import {onMounted, onUnmounted, ref} from "vue";
 import {getAutoLoginLink, getAutoLoginList, getUserInfo} from "@/api/index.js";
 import {useDialog, useLoadingBar, useMessage} from "naive-ui";
 import {useAutoLoginStore, useUserStore} from "@/stores/index.js";
+import {event} from "@/utils/event.js";
 
 const dialog = useDialog()
 const message = useMessage()
@@ -73,8 +74,8 @@ function checkSupport(site) {
     return false
   }
 }
-onMounted(() => {
-  loadDataList()
+onMounted(async () => {
+  await loadDataList()
   const timer = setInterval(()=> {
     const meta = document.querySelector('meta[name="sch-data-center-script"]')
     if (meta) {
@@ -85,6 +86,10 @@ onMounted(() => {
       }
     }
   }, 100)
+  event.on('trigger-refresh', loadDataList)
+})
+onUnmounted(() => {
+  event.off('trigger-refresh', loadDataList)
 })
 </script>
 

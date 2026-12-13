@@ -1,5 +1,5 @@
 <script setup>
-import {h, onMounted, ref} from "vue";
+import {h, onMounted, onUnmounted, ref} from "vue";
 import {NA, NAvatar, NButton, NFlex, useDialog, useLoadingBar, useMessage} from "naive-ui";
 import {
   createAdminAutoLogin,
@@ -9,6 +9,7 @@ import {
   updateAdminAutoLogin
 } from "@/api/index.js";
 import {useAdminAutoLoginStore, useUserStore} from "@/stores/index.js";
+import {event} from "@/utils/event.js";
 
 const dialog = useDialog()
 const message = useMessage()
@@ -236,8 +237,12 @@ async function loadDataList() {
   loadingBar.finish()
 }
 
-onMounted(() => {
-  loadDataList()
+onMounted(async () => {
+  await loadDataList()
+  event.on('trigger-refresh', loadDataList)
+})
+onUnmounted(() => {
+  event.off('trigger-refresh', loadDataList)
 })
 </script>
 
