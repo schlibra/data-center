@@ -52,6 +52,9 @@ func (md *MailDomain) SelectAll() (results []models.MailDomainTable, err error) 
 		}
 		results = append(results, result)
 	}
+	if results == nil {
+		results = []models.MailDomainTable{}
+	}
 	return results, nil
 }
 func (md *MailDomain) UpdateById(id int, domain string, name string, tableId string, server string, port int, ssl string) (sql.Result, error) {
