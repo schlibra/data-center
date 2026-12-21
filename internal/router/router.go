@@ -25,4 +25,5 @@ func InitRouter(router *gin.Engine, version string, commit string, buildTime str
 	initMailRouter(api)
 	initPveRouter(api)
 	initAutoLoginRouter(api)
+	initOutlookRouter(api)
 }
