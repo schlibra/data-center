@@ -61,6 +61,11 @@ type MailDomainTable struct {
 	Port    int    `json:"port"`
 	SSL     string `json:"ssl"`
 }
+type OutlookDomainTable struct {
+	ID      int    `json:"id"`
+	Name    string `json:"name"`
+	TableId string `json:"table_id"`
+}
 type AutoLoginTable struct {
 	ID       int    `json:"id"`
 	URL      string `json:"url"`
