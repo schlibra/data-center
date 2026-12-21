@@ -48,6 +48,9 @@ func (od *OutlookDomain) SelectAll() (results []models.OutlookDomainTable, err e
 		}
 		results = append(results, result)
 	}
+	if results == nil {
+		results = []models.OutlookDomainTable{}
+	}
 	return results, nil
 }
 func (od *OutlookDomain) UpdateById(id int, name string, tableId string) (sql.Result, error) {
