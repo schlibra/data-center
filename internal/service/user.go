@@ -25,6 +25,7 @@ func UserLoginService(c *gin.Context, req request.UserLogin) {
 	redis, err := utils.NewRedis()
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	row, err := user.SelectByUsername(req.Username)
 	if err != nil {
@@ -39,6 +40,7 @@ func UserLoginService(c *gin.Context, req request.UserLogin) {
 	priKey, err := redis.Get("login_" + req.Username + "_private_key")
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	if _, err := redis.Del("login_" + req.Username + "_private_key"); err != nil {
 		sendError(c, err)
@@ -77,6 +79,7 @@ func UserLoginKeyService(c *gin.Context, req request.UserLoginKey) {
 	redis, err := utils.NewRedis()
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	priKey, pubKey, err := utils.GenerateRsaKeyPair()
 	if err != nil {
@@ -118,6 +121,7 @@ func UserRegisterService(c *gin.Context, req request.UserRegister) {
 	redis, err := utils.NewRedis()
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	decodeStr, err := base64.StdEncoding.DecodeString(req.Password)
 	if err != nil {
@@ -126,6 +130,7 @@ func UserRegisterService(c *gin.Context, req request.UserRegister) {
 	priKey, err := redis.Get("register_" + req.Username + "_private_key")
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	priKeyPem := priKey.(string)
 	data, err := utils.DecryptWithPrivateKey(decodeStr, priKeyPem)
@@ -158,6 +163,7 @@ func UserRegisterKeyService(c *gin.Context, req request.UserRegisterKey) {
 	redis, err := utils.NewRedis()
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	priKey, pubKey, err := utils.GenerateRsaKeyPair()
 	if err != nil {
