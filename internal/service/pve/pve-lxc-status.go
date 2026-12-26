@@ -13,6 +13,7 @@ func GetPveLxcStatusService(c *gin.Context, node string, vmId int) {
 	req, url, err := pveRequest("/nodes/"+node+"/lxc/"+strconv.Itoa(vmId)+"/status/current", &res)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	if _, err := req.Get(url); err != nil {
 		sendError(c, err)
@@ -24,6 +25,7 @@ func SetPveLxcStatusService(c *gin.Context, node string, vmId int, action string
 	req, url, err := pveRequest("/nodes/"+node+"/lxc/"+strconv.Itoa(vmId)+"/status/"+action, &res)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	if _, err := req.SetBody("").Post(url); err != nil {
 		sendError(c, err)

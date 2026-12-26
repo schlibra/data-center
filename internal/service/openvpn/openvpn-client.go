@@ -12,6 +12,7 @@ func ListOpenVPNClientService(c *gin.Context) {
 	iKuai, url, err := iKuaiRequest("/auth/online-users", &result)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	_, err = iKuai.Get(url)
 	if err != nil {
@@ -26,6 +27,7 @@ func GetOpenVPNClientService(c *gin.Context, id int) {
 	iKuai, url, err := iKuaiRequest("/auth/online-users/"+strconv.Itoa(id), &result)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	_, err = iKuai.Get(url)
 	if err != nil {
@@ -40,6 +42,7 @@ func KickOpenVPNClientService(c *gin.Context, id int) {
 	iKuai, url, err := iKuaiRequest("/auth/online-users/"+strconv.Itoa(id), &result)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	if nw(c) {
 		_, err = iKuai.Delete(url)

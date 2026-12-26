@@ -11,6 +11,7 @@ func ListPveNodeService(c *gin.Context) {
 	req, url, err := pveRequest("/nodes", &res)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	_, err = req.Get(url)
 	if err != nil {

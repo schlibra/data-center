@@ -11,6 +11,7 @@ func ListPveQemuService(c *gin.Context, node string) {
 	req, url, err := pveRequest("/nodes/"+node+"/qemu", &res)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	_, err = req.Get(url)
 	if err != nil {

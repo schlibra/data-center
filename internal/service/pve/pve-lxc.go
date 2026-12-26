@@ -9,6 +9,7 @@ func ListPveLxcService(c *gin.Context, node string) {
 	req, url, err := pveRequest("/nodes/"+node+"/lxc", &res)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	_, err = req.Get(url)
 	if err != nil {

@@ -13,6 +13,7 @@ func ListOpenVPNGroupService(c *gin.Context) {
 	iKuai, url, err := iKuaiRequest("/ip-objects", &result)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	_, err = iKuai.
 		Get(url)
@@ -28,6 +29,7 @@ func GetOpenVPNGroupService(c *gin.Context, id int) {
 	iKuai, url, err := iKuaiRequest("/ip-objects/"+strconv.Itoa(id), &result)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	_, err = iKuai.
 		Get(url)
@@ -43,6 +45,7 @@ func CreateOpenVPNGroupService(c *gin.Context, req openvpn.CreateOpenVPNGroup) {
 	iKuai, url, err := iKuaiRequest("/ip-objects", &result)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	if nw(c) {
 		_, err := iKuai.
@@ -64,6 +67,7 @@ func UpdateOpenVPNGroupService(c *gin.Context, id int, req openvpn.UpdateOpenVPN
 	iKuai, url, err := iKuaiRequest("/ip-objects/"+strconv.Itoa(id), &result)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	if nw(c) {
 		_, err := iKuai.
@@ -85,6 +89,7 @@ func DeleteOpenVPNGroupService(c *gin.Context, id int) {
 	iKuai, url, err := iKuaiRequest("/ip-objects/"+strconv.Itoa(id), &result)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	if nw(c) {
 		_, err = iKuai.Delete(url)

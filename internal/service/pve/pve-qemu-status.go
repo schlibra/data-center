@@ -14,6 +14,7 @@ func GetPveQemuStatusService(c *gin.Context, node string, vmId int) {
 	req, url, err := pveRequest("/nodes/"+node+"/qemu/"+strconv.Itoa(vmId)+"/status/current", &res)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	if _, err := req.Get(url); err != nil {
 		sendError(c, err)
@@ -27,6 +28,7 @@ func SetPveQemuStatusService(c *gin.Context, node string, vmId int, action strin
 	req, url, err := pveRequest("/nodes/"+node+"/qemu/"+strconv.Itoa(vmId)+"/status/"+action, &res)
 	if err != nil {
 		sendError(c, err)
+		return
 	}
 	resp, err := req.SetBody("").Post(url)
 	if err != nil {
