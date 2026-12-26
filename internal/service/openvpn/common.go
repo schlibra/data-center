@@ -35,7 +35,7 @@ func iKuaiRequest(apiUrl string, res any) (*resty.Request, string, error) {
 	return resty.
 		New().
 		SetTLSClientConfig(&tls.Config{
-			InsecureSkipVerify: true,
+			InsecureSkipVerify: !cfg.IKuai.VerifyTLS,
 		}).
 		R().
 		SetResult(&res).

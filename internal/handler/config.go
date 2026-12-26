@@ -20,5 +20,6 @@ func GetConfigHandler(c *gin.Context) {
 	if err := c.ShouldBindUri(&req); err != nil {
 		sendError(c, err)
 	}
+	parseToken(c)
 	service.GetConfigService(c, req.Key)
 }

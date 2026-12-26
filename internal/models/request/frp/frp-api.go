@@ -38,7 +38,8 @@ func (lfa LoginFrpApi) Parse(c *gin.Context) LoginFrpApi {
 }
 
 type frpApiProxyContentUser struct {
-	User string `json:"user"`
+	User  string            `json:"user"`
+	Metas map[string]string `json:"metas"`
 }
 type frpApiProxyContent struct {
 	User       frpApiProxyContentUser `json:"user"`
