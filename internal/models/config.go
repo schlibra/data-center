@@ -35,8 +35,9 @@ type Config struct {
 		Token string `yaml:"token"`
 	} `yaml:"frps-web"`
 	IKuai struct {
-		Address string `yaml:"address"`
-		Key     string `yaml:"key"`
+		Address   string `yaml:"address"`
+		Key       string `yaml:"key"`
+		VerifyTLS bool   `yaml:"verify-tls"`
 	} `yaml:"ikuai"`
 	Frps struct {
 		Host string `yaml:"host"`
@@ -47,8 +48,9 @@ type Config struct {
 		Key     string `yaml:"key"`
 	} `yaml:"teable"`
 	Pve struct {
-		Address string `yaml:"address"`
-		Id      string `yaml:"id"`
-		Token   string `yaml:"token"`
+		Address   string `yaml:"address"`
+		Id        string `yaml:"id"`
+		Token     string `yaml:"token"`
+		VerifyTLS bool   `yaml:"verify-tls"`
 	} `yaml:"pve"`
 }

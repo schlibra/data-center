@@ -33,7 +33,7 @@ func pveRequest(apiUrl string, res any) (*resty.Request, string, error) {
 	return resty.
 		New().
 		SetDebug(cfg.Server.Debug).
-		SetTLSClientConfig(&tls.Config{InsecureSkipVerify: true}).
+		SetTLSClientConfig(&tls.Config{InsecureSkipVerify: !cfg.Pve.VerifyTLS}).
 		R().
 		SetResult(&res).
 		SetHeader("Authorization", "PVEAPIToken="+cfg.Pve.Id+"="+cfg.Pve.Token), url, nil
