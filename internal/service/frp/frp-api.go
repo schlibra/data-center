@@ -79,6 +79,14 @@ func ProxyFrpApiService(c *gin.Context, req frp.ProxyFrpApi) {
 		})
 		return
 	}
+	if tokenRow.Token != req.Content.User.Metas["token"] {
+		log.Printf("Token not match, user: %s", user)
+		c.JSON(200, H{
+			"reject":        true,
+			"reject_reason": "token not match",
+		})
+		return
+	}
 	ruleRows, err := frpRule.SelectByToken(tokenRow.ID)
 	allowPort := make([]string, 0)
 	remotePort := req.Content.RemotePort
