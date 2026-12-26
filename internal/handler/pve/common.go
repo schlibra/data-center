@@ -2,12 +2,13 @@ package pve
 
 import (
 	"data-center/internal/handler"
+	"data-center/pkg/response"
 
 	"github.com/gin-gonic/gin"
 )
 
 func sendError(c *gin.Context, err error) {
-	sendError(c, err)
+	response.SendError(c, err)
 }
 
 func checkAdmin(c *gin.Context) {
