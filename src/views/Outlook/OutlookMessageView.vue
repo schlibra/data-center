@@ -44,7 +44,7 @@ const mailFromName = ref('')
 const mailDate = ref('')
 
 function openMessage(item) {
-  mailHtml.value = item.body.content
+  mailHtml.value = injectStyle(item.body.content)
   mailSubject.value = item.subject
   mailFromAddr.value = item.from.emailAddress.address
   mailFromName.value = item.from.emailAddress.name
@@ -131,6 +131,10 @@ async function loadDataList() {
   loadingBar.finish()
 }
 
+function injectStyle(html) {
+  return html.replace("<head>", `<head><style>html, body {background-color: #cecece !important;}</style>`)
+}
+
 onMounted(() => {
   loadDataList()
   event.on('trigger-refresh', loadDataList)
@@ -143,7 +147,7 @@ onUnmounted(() => {
 <template>
   <n-card size="large">
     <template #header>
-      <n-h1 prefix="bar">邮箱 邮件管理</n-h1>
+      <n-h1 prefix="bar">Outlook 邮件管理</n-h1>
     </template>
     <n-form>
       <n-form-item label="域名">
@@ -155,7 +159,8 @@ onUnmounted(() => {
     </n-form>
     <n-list hoverable clickable bordered>
       <n-list-item v-for="item in outlookMessage.message" :key="item.id" @click="openMessage(item)">
-        <n-thing :title="item.subject" :title-extra="item.sentDateTime" :description="item.body.content.substr(1, 100)"></n-thing>
+<!--        <n-text>{{JSON.stringify(item)}}</n-text>-->
+        <n-thing :title="item.subject" :title-extra="item.sentDateTime" :description="item.preview.substr(1, 100)"></n-thing>
       </n-list-item>
     </n-list>
   </n-card>
@@ -169,7 +174,7 @@ onUnmounted(() => {
         <n-descriptions-item label="发件人"><n-text>{{mailFromName}}（{{mailFromAddr}}）</n-text></n-descriptions-item>
         <n-descriptions-item label="时间"><n-text>{{mailDate}}</n-text></n-descriptions-item>
       </n-descriptions>
-      <iframe style="width: 80vw; height: calc(100vh - 300px);border: none" :srcdoc="mailHtml" sandbox="allow-same-origin allow-scripts"></iframe>
+      <iframe style="width: 80vw; height: calc(100vh - 300px);border: none;" :srcdoc="mailHtml" sandbox="allow-same-origin allow-scripts"></iframe>
       <template #action>
         <n-flex justify="end">
           <n-button size="large" type="primary" @click="showModal = false">关闭</n-button>

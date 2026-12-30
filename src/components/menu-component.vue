@@ -218,7 +218,7 @@ const menuOptions = computed(() => [
       },
       {
         label: '邮件管理',
-        key: '/outlook/info',
+        key: '/outlook/message',
         icon: renderIcon(InfoIcon),
       },
     ],
