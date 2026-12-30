@@ -1,12 +1,9 @@
 import axios from 'axios'
-import { useTokenStore } from '@/stores'
 import { apiBack, apiError } from '@/utils'
-
-const token = useTokenStore()
 
 async function getFrpTokenList() {
   try {
-    return apiBack(await axios.get('/api/frp/token', token.config))
+    return apiBack(await axios.get('/api/frp/token'))
   } catch (e) {
     return apiError(e)
   }
@@ -20,7 +17,6 @@ async function updateFrpToken(id, name, enable) {
         enable,
         name,
       },
-      token.config,
     ))
   } catch (e) {
     return apiError(e)
@@ -34,7 +30,6 @@ async function createFrpToken(name) {
       {
         name,
       },
-      token.config,
     ))
   } catch (e) {
     return apiError(e)
@@ -43,7 +38,7 @@ async function createFrpToken(name) {
 
 async function generateFrpToken(id) {
   try {
-    return apiBack(await axios.post(`/api/frp/token/${id}`, {}, token.config))
+    return apiBack(await axios.post(`/api/frp/token/${id}`, {}))
   } catch (e) {
     return apiError(e)
   }
@@ -51,7 +46,7 @@ async function generateFrpToken(id) {
 
 async function deleteFrpToken(id) {
   try {
-    return apiBack(await axios.delete(`/api/frp/token/${id}`, token.config))
+    return apiBack(await axios.delete(`/api/frp/token/${id}`))
   } catch (e) {
     return apiError(e)
   }

@@ -1,12 +1,9 @@
 import {apiBack, apiError} from "@/utils";
-import {useTokenStore} from "@/stores";
 import axios from "axios";
-
-const token = useTokenStore()
 
 export async function getConfig(key) {
     try {
-        return apiBack(await axios.get(`/api/config/${key}`, token.config))
+        return apiBack(await axios.get(`/api/config/${key}`))
     } catch (e) {
         return apiError(e)
     }

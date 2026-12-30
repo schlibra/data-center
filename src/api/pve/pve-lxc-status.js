@@ -1,19 +1,16 @@
-import {useTokenStore} from "@/stores/index.js";
 import {apiBack, apiError} from "@/utils/index.js";
 import axios from "axios";
 
-const token = useTokenStore()
-
 async function getPveLxcStatus(node, vmId) {
     try {
-        return apiBack(await axios.get(`/api/pve/lxc-status/${node}/${vmId}`, token.config))
+        return apiBack(await axios.get(`/api/pve/lxc-status/${node}/${vmId}`))
     } catch (e) {
         return apiError(e)
     }
 }
 async function setPveLxcStatus(node, vmId, action) {
     try {
-        return apiBack(await axios.post(`/api/pve/lxc-status/${node}/${vmId}`, {action: action}, token.config))
+        return apiBack(await axios.post(`/api/pve/lxc-status/${node}/${vmId}`, {action: action}))
     } catch (e) {
         return apiError(e)
     }

@@ -1,19 +1,16 @@
 import axios from 'axios'
-import { useTokenStore } from '@/stores'
 import { apiBack, apiError } from '@/utils'
-
-const token = useTokenStore()
 
 async function getAdminUserList() {
   try {
-    return apiBack(await axios.get('/api/admin/user', token.config))
+    return apiBack(await axios.get('/api/admin/user'))
   } catch (e) {
     return apiError(e)
   }
 }
 async function getAdminUserInfo(id) {
   try {
-    return apiBack(await axios.get(`/api/admin/user/${id}`, token.config))
+    return apiBack(await axios.get(`/api/admin/user/${id}`))
   } catch (e) {
     return apiError(e)
   }
@@ -29,7 +26,6 @@ async function createAdminUser(username, password, nickname, group, enable) {
         group,
         enable,
       },
-      token.config,
     ))
   } catch (e) {
     return apiError(e)
@@ -44,7 +40,6 @@ async function updateAdminUser(id, nickname, group, enable) {
         group,
         enable,
       },
-      token.config,
     ))
   } catch (e) {
     return apiError(e)
@@ -57,7 +52,6 @@ async function passwordAdminUser(id, password) {
       {
         password,
       },
-      token.config,
     ))
   } catch (e) {
     return apiError(e)
@@ -65,7 +59,7 @@ async function passwordAdminUser(id, password) {
 }
 async function deleteAdminUser(id) {
   try {
-    return apiBack(await axios.delete(`/api/admin/user/${id}`, token.config))
+    return apiBack(await axios.delete(`/api/admin/user/${id}`))
   } catch (e) {
     return apiError(e)
   }
