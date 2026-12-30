@@ -8,7 +8,7 @@ import (
 
 type CreateOutlookDomain struct {
 	Name    string `json:"name"`
-	TableId string `json:"tableId"`
+	TableId string `json:"table_id"`
 }
 
 func (cod CreateOutlookDomain) Parse(c *gin.Context) CreateOutlookDomain {
@@ -20,7 +20,7 @@ func (cod CreateOutlookDomain) Parse(c *gin.Context) CreateOutlookDomain {
 
 type UpdateOutlookDomain struct {
 	Name    string `json:"name"`
-	TableId string `json:"tableId"`
+	TableId string `json:"table_id"`
 }
 
 func (uod UpdateOutlookDomain) Parse(c *gin.Context) UpdateOutlookDomain {
