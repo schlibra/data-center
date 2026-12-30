@@ -69,6 +69,21 @@ const router = createRouter({
       component: () => import("@/views/Mail/MailMessageView.vue")
     },
     {
+      path: '/outlook/domain',
+      name: 'outlook domain',
+      component: () => import("@/views/Outlook/OutlookDomainView.vue")
+    },
+    {
+      path: '/outlook/list',
+      name: 'outlook list',
+      component: () => import("@/views/Outlook/OutlookListView.vue")
+    },
+    {
+      path: '/outlook/message',
+      name: 'outlook message',
+      component: () => import("@/views/Outlook/OutlookMessageView.vue")
+    },
+    {
       path: '/admin/user',
       name: 'admin user',
       component: () => import("@/views/Admin/AdminUserView.vue")

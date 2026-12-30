@@ -44,14 +44,16 @@ const mailFromName = ref('')
 const mailDate = ref('')
 
 function openMessage(item) {
-  mailHtml.value = item.body.html
+  mailHtml.value = injectStyle(item.body.html)
   mailSubject.value = item.subject
   mailFromAddr.value = item.from.address
   mailFromName.value = item.from.name
   mailDate.value = item.date
   showModal.value = true
 }
-
+function injectStyle(html) {
+  return html.replace("<head>", `<head><style>html, body {background-color: #cecece !important;}</style>`)
+}
 async function loadUserInfo() {
   const [status, data] = await getUserInfo()
   if (!status) {
