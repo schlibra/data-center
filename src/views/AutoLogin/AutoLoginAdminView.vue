@@ -1,15 +1,15 @@
 <script setup>
-import {h, onMounted, onUnmounted, ref} from "vue";
-import {NA, NAvatar, NButton, NFlex, useDialog, useLoadingBar, useMessage} from "naive-ui";
+import { onMounted, onUnmounted, ref } from 'vue'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
 import {
   createAdminAutoLogin,
   deleteAdminAutoLogin,
   getAdminAutoLoginList,
   getUserInfo,
   updateAdminAutoLogin
-} from "@/api/index.js";
-import {useAdminAutoLoginStore, useUserStore} from "@/stores/index.js";
-import {event} from "@/utils/event.js";
+} from '@/api/index.js'
+import { useAdminAutoLoginStore, useUserStore } from '@/stores/index.js'
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -51,87 +51,54 @@ const autoLoginIcon = ref('')
 const autoLoginUsername = ref('')
 const autoLoginPassword = ref('')
 
-const columns = [
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 40,
-    fixed: 'left'
+    sortable: false,
   },
   {
     title: '站点名称',
     key: 'name',
-    width: 150
+    width: 150,
+    sortable: false,
   },
   {
     title: '链接',
     key: 'url',
     width: 300,
-    render(row) {
-      return h(NA, {
-        href: row.url,
-        target: '_blank'
-      }, row.url)
-    }
+    sortable: false,
   },
   {
     title: '站点类型',
     key: 'site',
-    width: 150
+    width: 150,
+    sortable: false,
   },
   {
     title: '图标',
     key: 'icon',
     width: 80,
-    render(row) {
-      return h(NAvatar, {
-        src: row.icon
-      })
-    }
+    sortable: false,
   },
   {
     title: '用户名',
     key: 'username',
-    width: 120
+    width: 120,
+    sortable: false,
   },
   {
     title: '密码',
     key: 'password',
     width: 350,
-    ellipsis: {
-      tooltip: true
-    },
-    render(row) {
-      return h(
-          'span',
-          {
-            class: 'hide-password',
-          },
-          row.password,
-      )
-    },
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 200,
-    fixed: 'right',
-    render(row) {
-      return h(NFlex, {}, [
-          h(NButton, {
-            type: 'warning',
-            onClick() {
-              openUpdateModal(row)
-            }
-          }, '编辑'),
-          h(NButton, {
-            type: 'error',
-            onClick() {
-              deleteAutoLogin(row)
-            }
-          }, '删除'),
-      ])
-    }
+    sortable: false,
   }
 ]
 
@@ -247,55 +214,108 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">自动登录（管理员）</n-h1>
-    </template>
-    <n-flex>
-      <n-button @click="openCreateModal()" type="primary" size="large">创建登录</n-button>
-      <n-data-table :scroll-x="1400" :columns="columns" :data="adminAutoLogin.autoLogins"></n-data-table>
-    </n-flex>
-    <n-modal v-model:show="showModal">
-      <n-card style="max-width: 400px;" size="large">
-        <template #header>
-          <n-h1>{{createAutoLogin ? '创建' : '编辑'}}自动登录</n-h1>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">自动登录（管理员）</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn @click="openCreateModal()" color="primary" size="large">创建登录</v-btn>
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="adminAutoLogin.autoLogins"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.url="{ item }">
+          <a :href="item.url" target="_blank" class="table-link">{{ item.url }}</a>
         </template>
-        <n-form>
-          <n-form-item label="ID" v-if="!createAutoLogin">
-            <n-input disabled readonly v-model:value="autoLoginId"></n-input>
-          </n-form-item>
-          <n-form-item label="站点名称">
-            <n-input v-model:value="autoLoginName"></n-input>
-          </n-form-item>
-          <n-form-item label="站点链接">
-            <n-input v-model:value="autoLoginLink"></n-input>
-          </n-form-item>
-          <n-form-item label="站点类型">
-            <n-select :options="siteTypeOptions" v-model:value="autoLoginType"></n-select>
-          </n-form-item>
-          <n-form-item label="站点图标">
-            <n-space>
-              <n-input v-model:value="autoLoginIcon"></n-input>
-              <n-avatar :src="autoLoginIcon"></n-avatar>
-            </n-space>
-          </n-form-item>
-          <n-form-item label="用户名">
-            <n-input v-model:value="autoLoginUsername"></n-input>
-          </n-form-item>
-          <n-form-item label="密码">
-            <n-input v-model:value="autoLoginPassword" type="password" show-password-on="click"></n-input>
-          </n-form-item>
-        </n-form>
-        <template #action>
-          <n-flex justify="end">
-            <n-button size="large" @click="showModal = false">取消</n-button>
-            <n-button type="primary" size="large" @click="submitModal()">确定</n-button>
-          </n-flex>
+        <template #item.icon="{ item }">
+          <v-avatar size="36" rounded="lg">
+            <img v-if="item.icon" :src="item.icon" alt="" class="avatar-img" />
+          </v-avatar>
         </template>
-      </n-card>
-    </n-modal>
-  </n-card>
+        <template #item.password="{ item }">
+          <span class="hide-password d-inline-block text-truncate" style="max-width: 320px">{{ item.password }}</span>
+        </template>
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="warning" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="error" @click="deleteAutoLogin(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
 
+  <v-dialog v-model="showModal" max-width="440">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createAutoLogin ? '创建' : '编辑' }}自动登录</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createAutoLogin"
+            v-model="autoLoginId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            disabled
+            readonly
+          />
+          <v-text-field
+            v-model="autoLoginName"
+            label="站点名称"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-text-field
+            v-model="autoLoginLink"
+            label="站点链接"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-select
+            :items="siteTypeOptions"
+            item-title="label"
+            item-value="value"
+            v-model="autoLoginType"
+            label="站点类型"
+            variant="outlined"
+            density="comfortable"
+          />
+          <div class="d-flex ga-3 align-center">
+            <v-text-field
+              v-model="autoLoginIcon"
+              label="站点图标"
+              variant="outlined"
+              density="comfortable"
+              hide-details
+            />
+            <v-avatar size="40" rounded="lg">
+              <img v-if="autoLoginIcon" :src="autoLoginIcon" alt="" class="avatar-img" />
+            </v-avatar>
+          </div>
+          <v-text-field
+            v-model="autoLoginUsername"
+            label="用户名"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-password-input
+            v-model="autoLoginPassword"
+            label="密码"
+            type="password"
+            variant="outlined"
+            density="comfortable"
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn size="large" variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn color="primary" size="large" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style>
@@ -306,5 +326,28 @@ onUnmounted(() => {
 .hide-password:hover {
   filter: blur(0) opacity(1);
   transition: all 0.3s;
+}
+</style>
+
+<style scoped>
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
+
+.table-link {
+  color: rgb(var(--v-theme-primary));
+  text-decoration: none;
+}
+
+.table-link:hover {
+  text-decoration: underline;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 </style>

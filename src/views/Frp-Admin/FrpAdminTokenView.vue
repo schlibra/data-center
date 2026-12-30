@@ -1,5 +1,5 @@
 <script setup>
-import { NButton, NForm, NFormItem, NCard, NModal, NH1, NInput, NDataTable, NSelect, NFlex, NSwitch, useDialog, useLoadingBar, useMessage } from 'naive-ui'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
 import {
   createFrpAdminToken,
   deleteFrpAdminToken,
@@ -10,8 +10,8 @@ import {
   updateFrpAdminToken,
 } from '@/api'
 import { useAdminUserStore, useFrpAdminTokenStore, useUserStore } from '@/stores/'
-import {computed, h, onMounted, onUnmounted, ref} from 'vue'
-import {event} from "@/utils/event.js";
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -31,119 +31,72 @@ const tokenValue = ref('')
 const userSelectOption = computed(() =>
   adminUser.users.map((item) => {
     return {
-      label: `${item.username}(${item.nickname})`,
+      title: `${item.username}(${item.nickname})`,
       value: item.id,
     }
   }),
 )
-const columns = computed(() => [
+
+const userFilter = ref('')
+const enableFilter = ref('')
+const userFilterOptions = computed(() => [
+  { title: '全部', value: '' },
+  ...adminUser.users.map((item) => ({
+    title: `${item.username}(${item.nickname})`,
+    value: item.id,
+  })),
+])
+const enableOptions = [
+  { title: '全部', value: '' },
+  { title: '启用', value: 1 },
+  { title: '禁用', value: 0 },
+]
+const filteredTokens = computed(() =>
+  frpAdminToken.tokens.filter((row) => {
+    if (userFilter.value !== '' && row.user_info?.id !== userFilter.value) return false
+    if (enableFilter.value !== '' && Number(row.enable) !== Number(enableFilter.value)) return false
+    return true
+  })
+)
+
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 60,
-    sorter(row1, row2) {
-      return row1.id - row2.id
-    }
+    sort: (row1, row2) => row1.id - row2.id,
   },
   {
     title: '名称',
     key: 'name',
     width: 200,
+    sortable: false,
   },
   {
     title: 'Token',
     key: 'token',
     width: 200,
+    sortable: false,
   },
   {
     title: '用户',
     key: 'user',
     width: 150,
-    render(row) {
-      return h('span', {}, `${row.user_info.username} ( ${row.user_info.nickname} )`)
-    },
-    filterOptions: adminUser.users.map(item => {
-      return {
-        label: `${item.username}(${item.nickname})`,
-        value: item.id,
-      }
-    }),
-    filter(value, row) {
-      return row.user_info.id === value;
-    },
-    sorter(rowA, rowB) {
-      return rowA.user_info.id - rowB.user_info.id;
-    }
+    sort: (rowA, rowB) => (rowA.user_info?.id ?? 0) - (rowB.user_info?.id ?? 0),
   },
   {
     title: '启用',
     key: 'enable',
     width: 120,
-    filterOptions: [
-      {
-        label: '启用',
-        value: 1,
-      },
-      {
-        label: '禁用',
-        value: 0,
-      }
-    ],
-    filter(value, row) {
-      return row.enable === value;
-    },
-    render(row) {
-      return h(NSwitch, {
-        value: row.enable === 1,
-        onUpdateValue(value) {
-          changeEnable(row, value)
-        }
-      })
-    },
-    sorter(row1, row2) {
-      return row1.enable - row2.enable;
-    }
+    sort: (row1, row2) => row1.enable - row2.enable,
   },
   {
     title: '操作',
     key: 'action',
     width: 260,
-    render(row) {
-      return h(NFlex, {}, [
-        h(
-          NButton,
-          {
-            type: 'primary',
-            onClick() {
-              openUpdateModal(row)
-            },
-          },
-          '编辑',
-        ),
-        h(
-          NButton,
-          {
-            type: 'warning',
-            onClick() {
-              generateToken(row)
-            }
-          },
-          '生成Token',
-        ),
-        h(
-          NButton,
-          {
-            type: 'error',
-            onClick() {
-              deleteToken(row)
-            },
-          },
-          '删除',
-        ),
-      ])
-    },
+    sortable: false,
   },
-])
+]
 
 const dialogError = (content) => {
   dialog.error({
@@ -297,45 +250,115 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">Frp Token管理（管理员）</n-h1>
-    </template>
-    <n-flex>
-      <n-button @click="openCreateModal()" size="large" type="primary">创建Token</n-button>
-      <n-data-table striped :data="frpAdminToken.tokens" :columns="columns"></n-data-table>
-    </n-flex>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card size="large" style="max-width: 400px">
-      <template #header>
-        <n-h1>{{ createToken ? '创建' : '编辑' }}Token</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createToken">
-          <n-input :value="tokenId" disabled readonly></n-input>
-        </n-form-item>
-        <n-form-item label="名称">
-          <n-input v-model:value="tokenName"></n-input>
-        </n-form-item>
-        <n-form-item label="用户">
-          <n-select :options="userSelectOption" v-model:value="tokenUser"></n-select>
-        </n-form-item>
-        <n-form-item label="Token" v-if="!createToken">
-          <n-input :value="tokenValue" readonly disabled></n-input>
-        </n-form-item>
-        <n-form-item label="启用">
-          <n-switch v-model:value="tokenEnable"></n-switch>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" @click="showModal = false">取消</n-button>
-          <n-button size="large" type="primary" @click="submitModal()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">Frp Token管理（管理员）</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn color="primary" size="large" @click="openCreateModal()">创建Token</v-btn>
+        <v-spacer />
+        <v-select
+          v-model="userFilter"
+          :items="userFilterOptions"
+          label="用户"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 220px"
+        />
+        <v-select
+          v-model="enableFilter"
+          :items="enableOptions"
+          label="状态"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 140px"
+        />
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="filteredTokens"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.user="{ item }">
+          {{ item.user_info?.username }} ( {{ item.user_info?.nickname }} )
+        </template>
+        <template #item.enable="{ item }">
+          <v-switch
+            :model-value="item.enable === 1"
+            color="primary"
+            density="compact"
+            hide-details
+            @update:model-value="(value) => changeEnable(item, value)"
+          />
+        </template>
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="warning" @click="generateToken(item)">生成Token</v-btn>
+            <v-btn size="small" color="error" @click="deleteToken(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="440">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createToken ? '创建' : '编辑' }}Token</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createToken"
+            :model-value="tokenId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            disabled
+            readonly
+          />
+          <v-text-field
+            v-model="tokenName"
+            label="名称"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-select
+            v-model="tokenUser"
+            :items="userSelectOption"
+            label="用户"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-text-field
+            v-if="!createToken"
+            :model-value="tokenValue"
+            label="Token"
+            variant="outlined"
+            density="comfortable"
+            readonly
+            disabled
+          />
+          <div class="d-flex align-center ga-3">
+            <span>启用</span>
+            <v-switch v-model="tokenEnable" color="primary" hide-details density="compact" />
+          </div>
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
-<style scoped></style>
+<style scoped>
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
+</style>

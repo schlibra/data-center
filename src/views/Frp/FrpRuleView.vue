@@ -1,6 +1,6 @@
 <script setup>
-import {computed, h, onMounted, onUnmounted, ref} from 'vue'
-import { NButton, NFlex, useDialog, useLoadingBar, useMessage } from 'naive-ui'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
 import {
   getFrpTokenList,
   createFrpRule,
@@ -10,7 +10,7 @@ import {
   getUserInfo,
 } from '@/api'
 import { useFrpTokenStore, useFrpRuleStore, useUserStore } from '@/stores'
-import {event} from "@/utils/event.js";
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -29,87 +29,56 @@ const rulePortRange = ref(true)
 const options = computed(() =>
   frpToken.tokens.map((item) => {
     return {
-      label: item.name,
+      title: item.name,
       value: item.id,
     }
   }),
 )
 
-const columns = computed(() => [
+const tokenFilter = ref('')
+const tokenFilterOptions = computed(() => [
+  { title: '全部', value: '' },
+  ...frpToken.tokens.map((item) => ({ title: item.name, value: item.id })),
+])
+
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 60,
-    sorter(rowA, rowB) {
-      return rowA.id - rowB.id;
-    }
+    sort: (rowA, rowB) => rowA.id - rowB.id,
   },
   {
     title: '最小端口',
     key: 'min',
     width: 100,
-    sorter(rowA, rowB) {
-      return rowA.min - rowB.min;
-    }
+    sort: (rowA, rowB) => rowA.min - rowB.min,
   },
   {
     title: '最大端口',
     key: 'max',
     width: 100,
-    sorter(rowA, rowB) {
-      return rowA.max - rowB.max;
-    }
+    sort: (rowA, rowB) => rowA.max - rowB.max,
   },
   {
     title: 'Token',
     key: 'token',
     width: 200,
-    filterOptions: frpToken.tokens.map(item => {
-      return {
-        label: item.name,
-        value: item.id
-      }
-    }),
-    filter(value, row) {
-      return row.token === value
-    },
-    sorter(rowA, rowB) {
-      return rowA.token - rowB.token;
-    },
-    render(row) {
-      return h('span', {}, `${row.token_info.name} ( ${row.token} )`)
-    },
+    sort: (rowA, rowB) => rowA.token - rowB.token,
   },
   {
     title: '操作',
     key: 'action',
     width: 150,
-    render(row) {
-      return h(NFlex, {}, [
-        h(
-          NButton,
-          {
-            type: 'primary',
-            onClick() {
-              openUpdateModal(row)
-            },
-          },
-          '编辑',
-        ),
-        h(
-          NButton,
-          {
-            type: 'error',
-            onClick() {
-              deleteRule(row)
-            },
-          },
-          '删除',
-        ),
-      ])
-    },
+    sortable: false,
   },
-])
+]
+
+const filteredRules = computed(() =>
+  frpRule.rules.filter(
+    (row) => tokenFilter.value === '' || row.token === tokenFilter.value
+  )
+)
 
 const dialogError = (content) => {
   dialog.error({
@@ -230,48 +199,102 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">Frp 端口规则管理</n-h1>
-    </template>
-    <n-flex>
-      <n-button type="primary" size="large" @click="openCreateModal()">创建端口规则</n-button>
-      <n-data-table :data="frpRule.rules" :columns="columns"></n-data-table>
-    </n-flex>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card size="large" style="max-width: 400px">
-      <template #header>
-        <n-h1>{{ createRule ? '创建' : '编辑' }}端口规则</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createRule">
-          <n-input :value="ruleId" disabled readonly></n-input>
-        </n-form-item>
-        <n-form-item label="端口类型">
-          <n-radio-group v-model:value="rulePortRange">
-            <n-radio :value="false">单个端口</n-radio>
-            <n-radio :value="true">端口范围</n-radio>
-          </n-radio-group>
-        </n-form-item>
-        <n-form-item :label="(rulePortRange ? '最小' : '') + '端口'">
-          <n-input-number v-model:value="ruleMin"></n-input-number>
-        </n-form-item>
-        <n-form-item label="最大端口" v-if="rulePortRange">
-          <n-input-number v-model:value="ruleMax"></n-input-number>
-        </n-form-item>
-        <n-form-item label="Token">
-          <n-select :options="options" v-model:value="ruleToken"></n-select>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button @click="showModal = false">取消</n-button>
-          <n-button type="primary" @click="submitModal()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">Frp 端口规则管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn color="primary" size="large" @click="openCreateModal()">创建端口规则</v-btn>
+        <v-spacer />
+        <v-select
+          v-model="tokenFilter"
+          :items="tokenFilterOptions"
+          label="Token"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 200px"
+        />
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="filteredRules"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.token="{ item }">
+          {{ item.token_info?.name }} ( {{ item.token }} )
+        </template>
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="error" @click="deleteRule(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="420">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createRule ? '创建' : '编辑' }}端口规则</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createRule"
+            :model-value="ruleId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            disabled
+            readonly
+          />
+          <div>
+            <div class="form-label">端口类型</div>
+            <v-radio-group v-model="rulePortRange" inline hide-details density="compact">
+              <v-radio :value="false" label="单个端口" />
+              <v-radio :value="true" label="端口范围" />
+            </v-radio-group>
+          </div>
+          <v-text-field
+            v-model="ruleMin"
+            type="number"
+            :label="(rulePortRange ? '最小' : '') + '端口'"
+            variant="outlined"
+            density="comfortable"
+            hide-details
+          />
+          <v-text-field
+            v-if="rulePortRange"
+            v-model="ruleMax"
+            type="number"
+            label="最大端口"
+            variant="outlined"
+            density="comfortable"
+            hide-details
+          />
+          <v-select
+            v-model="ruleToken"
+            :items="options"
+            label="Token"
+            variant="outlined"
+            density="comfortable"
+            hide-details
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
-<style scoped></style>
+<style scoped>
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
+</style>

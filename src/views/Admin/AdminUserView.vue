@@ -1,6 +1,6 @@
 <script setup>
-import {computed, h, onMounted, onUnmounted, ref} from 'vue'
-import { NButton, NFlex, NSwitch, useDialog, useLoadingBar, useMessage } from 'naive-ui'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
 import {
   createAdminUser,
   deleteAdminUser,
@@ -10,7 +10,7 @@ import {
   getAdminGroupList,
 } from '@/api'
 import { useAdminUserStore, useUserStore, useAdminGroupStore } from '@/stores'
-import {event} from "@/utils/event.js";
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -21,7 +21,7 @@ const adminGroup = useAdminGroupStore()
 const groupSelectOptions = computed(() =>
   adminGroup.groups.map((item) => {
     return {
-      label: item.name,
+      title: item.name,
       value: item.id,
     }
   }),
@@ -35,80 +35,46 @@ const password = ref('')
 const nickname = ref('')
 const userEnable = ref(false)
 const userGroup = ref('')
-const columns = [
+
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 60,
+    sortable: false,
   },
   {
     title: '用户名',
     key: 'username',
-    width: 100
+    width: 100,
+    sortable: false,
   },
   {
     title: '昵称',
     key: 'nickname',
-    width: 100
+    width: 100,
+    sortable: false,
   },
   {
     title: '用户组',
     key: 'group_info.name',
     width: 100,
+    sortable: false,
   },
   {
     title: '启用',
     key: 'enable',
     width: 100,
-    render(row) {
-      return h(NSwitch, {
-        value: row.enable === 1,
-        onUpdateValue(value) {
-          updateEnable(row, value)
-        },
-      })
-    },
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 250,
-    render(row) {
-      return h(NFlex, {}, [
-        h(
-          NButton,
-          {
-            type: 'primary',
-            onClick() {
-              openUpdateModal(row)
-            },
-          },
-          '编辑',
-        ),
-        h(
-          NButton,
-          {
-            type: 'warning',
-            onClick() {
-              openPasswordModal(row)
-            }
-          },
-          '修改密码',
-        ),
-        h(
-          NButton,
-          {
-            type: 'error',
-            onClick() {
-              deleteUser(row)
-            }
-          },
-          '删除',
-        ),
-      ])
-    },
+    sortable: false,
   },
 ]
+
 const dialogError = (content) => {
   dialog.error({
     title: '数据获取失败',
@@ -151,7 +117,7 @@ async function loadDataList() {
 function openPasswordModal(row) {
   userId.value = row.id
   username.value = row.username
-  password.value = ""
+  password.value = ''
   showPasswordModal.value = true
 }
 function openCreateModal() {
@@ -179,12 +145,12 @@ async function submitPassword() {
   let [status, data] = await passwordAdminUser(userId.value, password.value)
   if (!status) {
     dialog.error({
-      title: "用户修改失败",
+      title: '用户修改失败',
       content: data,
-      positiveText: "确定"
+      positiveText: '确定'
     })
   } else {
-    message.success("用户修改成功")
+    message.success('用户修改成功')
   }
   await loadDataList()
 }
@@ -270,76 +236,139 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">管理员 用户管理</n-h1>
-    </template>
-    <n-flex>
-      <n-button type="primary" size="large" @click="openCreateModal()">创建用户</n-button>
-      <n-data-table :data="adminUser.users" :columns="columns"></n-data-table>
-    </n-flex>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card size="large" style="max-width: 400px">
-      <template #header>
-        <n-h1>{{ createUser ? '创建' : '编辑' }}用户</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createUser">
-          <n-input :value="userId" readonly disabled></n-input>
-        </n-form-item>
-        <n-form-item label="用户名">
-          <n-input
-            v-model:value="username"
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">管理员 用户管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn color="primary" size="large" @click="openCreateModal()">创建用户</v-btn>
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="adminUser.users"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.group_info.name="{ item }">
+          {{ item.group_info?.name }}
+        </template>
+        <template #item.enable="{ item }">
+          <v-switch
+            :model-value="item.enable === 1"
+            color="primary"
+            density="compact"
+            hide-details
+            @update:model-value="(value) => updateEnable(item, value)"
+          />
+        </template>
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="warning" @click="openPasswordModal(item)">修改密码</v-btn>
+            <v-btn size="small" color="error" @click="deleteUser(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="440">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createUser ? '创建' : '编辑' }}用户</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createUser"
+            :model-value="userId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            readonly
+            disabled
+          />
+          <v-text-field
+            v-model="username"
+            label="用户名"
+            variant="outlined"
+            density="comfortable"
             :disabled="!createUser"
             :readonly="!createUser"
-          ></n-input>
-        </n-form-item>
-        <n-form-item label="昵称">
-          <n-input v-model:value="nickname"></n-input>
-        </n-form-item>
-        <n-form-item label="密码" v-if="createUser">
-          <n-input v-model:value="password" type="password"></n-input>
-        </n-form-item>
-        <n-form-item label="启用">
-          <n-switch v-model:value="userEnable"></n-switch>
-        </n-form-item>
-        <n-form-item label="用户组">
-          <n-select v-model:value="userGroup" :options="groupSelectOptions"></n-select>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" @click="showModal = false">取消</n-button>
-          <n-button size="large" type="primary" @click="submitModal()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
-  <n-modal v-model:show="showPasswordModal">
-    <n-card size="large" style="max-width: 400px">
-      <template #header>
-        <n-h1>设置密码</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="用户ID">
-          <n-input readonly disabled :value="userId"></n-input>
-        </n-form-item>
-        <n-form-item label="用户名">
-          <n-input readonly disabled v-model:value="username"></n-input>
-        </n-form-item>
-        <n-form-item label="密码">
-          <n-input v-model:value="password"></n-input>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" @click="showPasswordModal = false">取消</n-button>
-          <n-button size="large" type="primary" @click="submitPassword()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+          />
+          <v-text-field
+            v-model="nickname"
+            label="昵称"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-password-input
+            v-if="createUser"
+            v-model="password"
+            type="password"
+            label="密码"
+            variant="outlined"
+            density="comfortable"
+          />
+          <div class="d-flex align-center ga-3">
+            <span>启用</span>
+            <v-switch v-model="userEnable" color="primary" hide-details density="compact" />
+          </div>
+          <v-select
+            v-model="userGroup"
+            :items="groupSelectOptions"
+            label="用户组"
+            variant="outlined"
+            density="comfortable"
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn size="large" variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn size="large" color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog v-model="showPasswordModal" max-width="440">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">设置密码</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            :model-value="userId"
+            label="用户ID"
+            variant="outlined"
+            density="comfortable"
+            readonly
+            disabled
+          />
+          <v-text-field
+            v-model="username"
+            label="用户名"
+            variant="outlined"
+            density="comfortable"
+            readonly
+            disabled
+          />
+          <v-password-input
+            v-model="password"
+            label="密码"
+            variant="outlined"
+            density="comfortable"
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn size="large" variant="text" @click="showPasswordModal = false">取消</v-btn>
+        <v-btn size="large" color="primary" variant="flat" @click="submitPassword()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
-<style scoped></style>
+<style scoped>
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
+</style>

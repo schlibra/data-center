@@ -3,15 +3,14 @@ import {
   getUserInfo,
   listOutlookDomain,
   listOutlookList,
-} from "@/api/index.js";
-import {computed, h, onMounted, onUnmounted, ref} from "vue";
-import {event} from "@/utils/event.js";
-import {useOutlookDomainStore, useOutlookListStore, useOutlookMessageStore, useUserStore} from "@/stores/index.js";
-import {NButton, NFlex, useDialog, useLoadingBar, useMessage} from "naive-ui";
-import router from "@/router/index.js";
+} from '@/api/index.js'
+import { computed, onMounted, onUnmounted } from 'vue'
+import { event } from '@/utils/event.js'
+import { useOutlookDomainStore, useOutlookListStore, useOutlookMessageStore, useUserStore } from '@/stores/index.js'
+import { useDialog, useLoadingBar } from '@/utils/feedback.js'
+import router from '@/router/index.js'
 
 const dialog = useDialog()
-const message = useMessage()
 const loadingBar = useLoadingBar()
 
 const user = useUserStore()
@@ -19,44 +18,36 @@ const outlookDomain = useOutlookDomainStore()
 const outlookList = useOutlookListStore()
 const outlookMessage = useOutlookMessageStore()
 
-const columns = [
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 100,
+    sortable: false,
   },
   {
     title: '自增ID',
     width: 100,
     key: 'ID',
-    sorter(rowA, rowB) {
-      return rowA.ID - rowB.ID;
-    }
+    sort: (rowA, rowB) => rowA.ID - rowB.ID,
   },
   {
     title: '邮箱',
     width: 100,
-    key: 'email'
+    key: 'email',
+    sortable: false,
   },
   {
     title: '用户名',
     width: 120,
-    key: 'username'
+    key: 'username',
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 250,
-    render(row) {
-      return h(NFlex, {}, [
-          h(NButton, {
-            type: 'info',
-            onClick() {
-              goOutlookMessage(row)
-            }
-          }, '邮件列表'),
-      ])
-    }
+    sortable: false,
   }
 ]
 
@@ -71,7 +62,7 @@ const dialogError = content => {
 
 const domainSelectOptions = computed(() => outlookDomain.domain.map(item => {
   return {
-    label: item.name,
+    title: item.name,
     value: item.id
   }
 }))
@@ -140,17 +131,34 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">Outlook 邮箱列表</n-h1>
-    </template>
-    <n-flex>
-      <n-select @click="loadDataList()" :options="domainSelectOptions" v-model:value="outlookList.domainId"></n-select>
-      <n-data-table :columns="columns" :data="outlookList.mail"></n-data-table>
-    </n-flex>
-  </n-card>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">Outlook 邮箱列表</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-select
+          v-model="outlookList.domainId"
+          :items="domainSelectOptions"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 300px"
+          @click="loadDataList()"
+          @update:model-value="loadDataList()"
+        />
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="outlookList.mail"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="info" @click="goOutlookMessage(item)">邮件列表</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
 </template>
-
-<style scoped>
-
-</style>
