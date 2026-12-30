@@ -6,12 +6,12 @@ import {
   listMailDomain,
   listMailList,
   updateMailList
-} from "@/api/index.js";
-import {computed, h, onMounted, onUnmounted, ref} from "vue";
-import {event} from "@/utils/event.js";
-import {useMailDomainStore, useMailListStore, useMailMessageStore, useUserStore} from "@/stores/index.js";
-import {NButton, NFlex, useDialog, useLoadingBar, useMessage} from "naive-ui";
-import router from "@/router/index.js";
+} from '@/api/index.js'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { event } from '@/utils/event.js'
+import { useMailDomainStore, useMailListStore, useMailMessageStore, useUserStore } from '@/stores/index.js'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import router from '@/router/index.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -22,61 +22,42 @@ const mailDomain = useMailDomainStore()
 const mailList = useMailListStore()
 const mailMessage = useMailMessageStore()
 
-const columns = [
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 100,
+    sortable: false,
   },
   {
     title: '自增ID',
     width: 100,
     key: 'ID',
-    sorter(rowA, rowB) {
-      return rowA.ID - rowB.ID;
-    }
+    sort: (rowA, rowB) => rowA.ID - rowB.ID,
   },
   {
     title: '邮箱',
     width: 100,
-    key: 'email'
+    key: 'email',
+    sortable: false,
   },
   {
     title: '用户名',
     width: 120,
-    key: 'username'
+    key: 'username',
+    sortable: false,
   },
   {
     title: '密码',
     width: 100,
-    key: 'password'
+    key: 'password',
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 250,
-    render(row) {
-      return h(NFlex, {}, [
-          h(NButton, {
-            type: 'primary',
-            onClick() {
-              openUpdateModal(row)
-            }
-          }, '编辑'),
-          h(NButton, {
-            type: 'info',
-            onClick() {
-              goMailMessage(row)
-            }
-          }, '邮件列表'),
-          h(NButton, {
-            type: 'error',
-            onClick() {
-              deleteModal(row)
-            }
-          }, '删除'),
-      ])
-    }
+    sortable: false,
   }
 ]
 
@@ -91,7 +72,7 @@ const dialogError = content => {
 
 const domainSelectOptions = computed(() => mailDomain.domain.map(item => {
   return {
-    label: `${item.domain}（${item.name}）`,
+    title: `${item.domain}（${item.name}）`,
     value: item.id
   }
 }))
@@ -235,48 +216,95 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">邮箱 邮箱列表</n-h1>
-    </template>
-    <n-flex>
-      <n-select @click="loadDataList()" :options="domainSelectOptions" v-model:value="mailList.domainId"></n-select>
-      <n-button size="large" type="primary" @click="openCreateModal()">创建邮箱</n-button>
-      <n-data-table :columns="columns" :data="mailList.mail"></n-data-table>
-    </n-flex>
-    <n-modal v-model:show=showModal>
-      <n-card size="large" style="max-width: 400px">
-        <template #header>
-          <n-h1>{{ createMail ? '创建邮箱' : '编辑邮箱' }}</n-h1>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">邮箱 邮箱列表</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-select
+          v-model="mailList.domainId"
+          :items="domainSelectOptions"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 300px"
+          @click="loadDataList()"
+          @update:model-value="loadDataList()"
+        />
+        <v-btn size="large" color="primary" @click="openCreateModal()">创建邮箱</v-btn>
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="mailList.mail"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="info" @click="goMailMessage(item)">邮件列表</v-btn>
+            <v-btn size="small" color="error" @click="deleteModal(item)">删除</v-btn>
+          </div>
         </template>
-        <n-form>
-          <n-form-item label="ID" v-if="!createMail">
-            <n-input :value="mailId" disabled readonly></n-input>
-          </n-form-item>
-          <n-form-item label="自增ID" v-if="!createMail">
-            <n-input-number :value="mailIId" disabled readonly></n-input-number>
-          </n-form-item>
-          <n-form-item label="邮箱">
-            <n-input v-model:value="mailValue"></n-input>
-          </n-form-item>
-          <n-form-item label="用户名">
-            <n-input v-model:value="mailUser"></n-input>
-          </n-form-item>
-          <n-form-item label="密码">
-            <n-input v-model:value="mailPassword"></n-input>
-          </n-form-item>
-        </n-form>
-        <template #action>
-          <n-flex justify="end">
-            <n-button size="large" @click="showModal = false">取消</n-button>
-            <n-button size="large" type="primary" @click="submitModal()">确定</n-button>
-          </n-flex>
-        </template>
-      </n-card>
-    </n-modal>
-  </n-card>
+      </v-data-table>
+
+      <v-dialog v-model="showModal" max-width="440">
+        <v-card rounded="lg">
+          <v-card-title class="dialog-title">{{ createMail ? '创建邮箱' : '编辑邮箱' }}</v-card-title>
+          <v-card-text class="pt-4">
+            <div class="d-flex flex-column ga-3">
+              <v-text-field
+                v-if="!createMail"
+                :model-value="mailId"
+                label="ID"
+                variant="outlined"
+                density="comfortable"
+                disabled
+                readonly
+              />
+              <v-text-field
+                v-if="!createMail"
+                :model-value="mailIId"
+                label="自增ID"
+                variant="outlined"
+                density="comfortable"
+                disabled
+                readonly
+              />
+              <v-text-field
+                v-model="mailValue"
+                label="邮箱"
+                variant="outlined"
+                density="comfortable"
+              />
+              <v-text-field
+                v-model="mailUser"
+                label="用户名"
+                variant="outlined"
+                density="comfortable"
+              />
+              <v-text-field
+                v-model="mailPassword"
+                label="密码"
+                variant="outlined"
+                density="comfortable"
+              />
+            </div>
+          </v-card-text>
+          <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+            <v-btn size="large" variant="text" @click="showModal = false">取消</v-btn>
+            <v-btn size="large" color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+    </v-card-text>
+  </v-card>
 </template>
 
 <style scoped>
-
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
 </style>

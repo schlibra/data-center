@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onMounted, ref} from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import logo from '@/assets/logo.svg'
 
 import {
@@ -8,15 +8,19 @@ import {
   RefreshSharp as RefreshIcon,
 } from '@vicons/ionicons5'
 import { useThemeStore } from '@/stores/theme.js'
-import {getConfig} from "@/api/config.js";
-import {event} from "@/utils/event.js";
-import {useDialog} from "naive-ui";
+import { useMenuCollapseStore } from '@/stores/menu-collapse.js'
+import { getConfig } from '@/api/config.js'
+import { event } from '@/utils/event.js'
+import { useDialog } from '@/utils/feedback.js'
 
 const theme = useThemeStore()
+const menuCollapse = useMenuCollapseStore()
 const dialog = useDialog()
 const siteName = ref('')
 
+const noMenuList = ['/login', '/register', '/404']
 const urlPath = ref(location.pathname)
+const showMenu = computed(() => noMenuList.indexOf(urlPath.value) === -1)
 const titleList = {
   '/': '首页',
   '/login': '登录',
@@ -82,9 +86,9 @@ const handleRefresh = () => {
       },
       onPositiveClick() {
         caches.keys().then(
-            keys => keys.forEach(item => {
-              caches.delete(item)
-            })
+          keys => keys.forEach(item => {
+            caches.delete(item)
+          })
         )
         dialog.success({
           title: '提示',
@@ -100,8 +104,10 @@ const handleRefresh = () => {
   }
 }
 async function loadSiteName() {
-  let [status, data] = await getConfig("site.name")
-  siteName.value = status && data ? data : 'Data-Center'
+  if (showMenu) {
+    let [status, data] = await getConfig('site.name')
+    siteName.value = status && data ? data : 'Data-Center'
+  }
 }
 
 async function loadDataList() {
@@ -114,41 +120,57 @@ onMounted(() => {
 </script>
 
 <template>
-  <n-page-header class="header">
-    <template #avatar>
-      <n-avatar size="large" color="#0000" :src="logo"></n-avatar>
-    </template>
-    <template #title>
-      <h3>{{ siteName }}</h3>
-    </template>
-    <template #subtitle>
-      <span>{{ titleText }}</span>
-    </template>
-    <template #extra>
-      <n-flex>
-        <n-button @click="handleRefresh" v-if="showRefresh">
-          <n-icon>
-            <RefreshIcon></RefreshIcon>
-          </n-icon>
-        </n-button>
-        <n-button @click="theme.switchTheme()">
-          <n-icon>
-            <LightIcon v-if="theme.dark"></LightIcon>
-            <DarkIcon v-else></DarkIcon>
-          </n-icon>
-        </n-button>
-      </n-flex>
-    </template>
-  </n-page-header>
+  <v-app-bar flat border="b" height="64" color="surface">
+    <v-app-bar-nav-icon v-if="showMenu" @click="menuCollapse.collapse = !menuCollapse.collapse" />
+    <img :src="logo" alt="logo" class="header-logo" :class="{ 'header-logo-first': !showMenu }" />
+    <div class="header-titles">
+      <h3 class="header-site-name">{{ siteName }}</h3>
+      <span class="header-subtitle">{{ titleText }}</span>
+    </div>
+    <v-spacer />
+    <v-btn v-if="showRefresh" icon variant="text" @click="handleRefresh">
+      <v-icon><RefreshIcon /></v-icon>
+    </v-btn>
+    <v-btn icon variant="text" class="me-2" @click="theme.switchTheme()">
+      <v-icon v-if="theme.dark"><LightIcon /></v-icon>
+      <v-icon v-else><DarkIcon /></v-icon>
+    </v-btn>
+  </v-app-bar>
 </template>
 
 <style scoped>
-.header {
-  padding-left: 16px;
+.header-logo {
+  width: 40px;
+  height: 40px;
+  margin-left: 4px;
+  flex: none;
 }
-</style>
-<style>
-.n-page-header__extra {
-  padding-right: 16px;
+
+.header-logo-first {
+  margin-left: 16px;
+}
+
+.header-titles {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-left: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.header-site-name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.header-subtitle {
+  font-size: 0.85rem;
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

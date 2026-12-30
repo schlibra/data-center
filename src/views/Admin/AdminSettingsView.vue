@@ -1,22 +1,9 @@
 <script setup>
-import {createAdminSettings, deleteAdminSettings, getUserInfo, listAdminSettings, updateAdminSettings} from '@/api'
-import {useAdminSettingsStore, useUserStore} from '@/stores'
-import {
-  useDialog,
-  useLoadingBar,
-  NCard,
-  NInput,
-  NButton,
-  NModal,
-  NForm,
-  NFormItem,
-  NH1,
-  NDataTable,
-  NFlex,
-  useMessage
-} from "naive-ui";
-import {h, onMounted, onUnmounted, ref} from "vue";
-import {event} from "@/utils/event.js";
+import { createAdminSettings, deleteAdminSettings, getUserInfo, listAdminSettings, updateAdminSettings } from '@/api'
+import { useAdminSettingsStore, useUserStore } from '@/stores'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { event } from '@/utils/event.js'
 
 const loadingBar = useLoadingBar()
 const dialog = useDialog()
@@ -26,52 +13,41 @@ const adminSettings = useAdminSettingsStore()
 
 const showModal = ref(false)
 const createSettings = ref(false)
-const settingsId = ref("")
-const settingsKey = ref("")
-const settingsName = ref("")
-const settingsValue = ref("")
+const settingsId = ref('')
+const settingsKey = ref('')
+const settingsName = ref('')
+const settingsValue = ref('')
 
-const columns = [
+const headers = [
   {
     title: 'ID',
     key: 'id',
-    width: 70
+    width: 70,
+    sortable: false,
   },
   {
     title: '设置键名',
     key: 'key',
-    width: 150
+    width: 150,
+    sortable: false,
   },
   {
     title: '设置名称',
     key: 'name',
-    width: 150
+    width: 150,
+    sortable: false,
   },
   {
     title: '设置值',
     key: 'value',
-    width: 80
+    width: 80,
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 150,
-    render(row) {
-      return h(NFlex, {}, [
-          h(NButton, {
-            type: 'primary',
-            onClick() {
-              openUpdateModal(row)
-            }
-          }, '编辑'),
-          h(NButton, {
-            type: 'error',
-            onClick() {
-              deleteSettings(row)
-            }
-          }, '删除'),
-      ])
-    }
+    sortable: false,
   }
 ]
 
@@ -85,10 +61,10 @@ const dialogError = content => {
 }
 
 function openCreateModal() {
-  settingsId.value = ""
-  settingsKey.value = ""
-  settingsName.value = ""
-  settingsValue.value = ""
+  settingsId.value = ''
+  settingsKey.value = ''
+  settingsName.value = ''
+  settingsValue.value = ''
   createSettings.value = true
   showModal.value = true
 }
@@ -173,44 +149,77 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">管理员 系统设置</n-h1>
-    </template>
-    <n-flex>
-      <n-button size="large" type="primary" @click="openCreateModal()">创建设置</n-button>
-      <n-data-table :columns="columns" :data="adminSettings.settings"></n-data-table>
-    </n-flex>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card size="large" style="max-width: 400px">
-      <template #header>
-        <n-h1>{{createSettings ? '创建' : '编辑'}}设置</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createSettings">
-          <n-input v-model:value="settingsId" readonly disabled></n-input>
-        </n-form-item>
-        <n-form-item label="设置键名">
-          <n-input v-model:value="settingsKey" :disabled="!createSettings" :readonly="!createSettings"></n-input>
-        </n-form-item>
-        <n-form-item label="设置名称">
-          <n-input v-model:value="settingsName"></n-input>
-        </n-form-item>
-        <n-form-item label="设置值">
-          <n-input v-model:value="settingsValue"></n-input>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" @click="showModal = false">取消</n-button>
-          <n-button type="primary" size="large" @click="submitModal()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">管理员 系统设置</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn size="large" color="primary" @click="openCreateModal()">创建设置</v-btn>
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="adminSettings.settings"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="error" @click="deleteSettings(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="440">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createSettings ? '创建' : '编辑' }}设置</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createSettings"
+            v-model="settingsId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            readonly
+            disabled
+          />
+          <v-text-field
+            v-model="settingsKey"
+            label="设置键名"
+            variant="outlined"
+            density="comfortable"
+            :disabled="!createSettings"
+            :readonly="!createSettings"
+          />
+          <v-text-field
+            v-model="settingsName"
+            label="设置名称"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-text-field
+            v-model="settingsValue"
+            label="设置值"
+            variant="outlined"
+            density="comfortable"
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn size="large" variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn size="large" color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>
-
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
 </style>

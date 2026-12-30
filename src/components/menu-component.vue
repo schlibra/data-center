@@ -1,7 +1,6 @@
 <script setup>
-import {computed, h, onMounted, onUnmounted, ref} from 'vue'
-import {NIcon, useMessage} from 'naive-ui'
-import router from '@/router'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   HomeOutline as HomeIcon,
   PlanetOutline as FrpAuthIcon,
@@ -29,76 +28,68 @@ import {
 } from '@vicons/ionicons5'
 import ProxmoxIcon from '@/components/icons/IconProxmox.vue'
 import { useUserStore, useMenuCollapseStore } from '@/stores'
-import {getConfig} from "@/api/config.js";
-import {useConfigStore} from "@/stores/";
-import {event} from "@/utils/event.js";
+import { getConfig } from '@/api/config.js'
+import { useConfigStore } from '@/stores/'
+import { event } from '@/utils/event.js'
+import { useMessage } from '@/utils/feedback.js'
 
+const route = useRoute()
 const config = useConfigStore()
 const menuCollapse = useMenuCollapseStore()
 const user = useUserStore()
 const message = useMessage()
 
-
-const renderIcon = (icon) => () => h(NIcon, null, { default: () => h(icon) })
-
-const menuChange = (key) => {
-  urlPath.value = key
-  router.push(key)
-  event.emit('trigger-menu-refresh')
-}
-
-const urlPath = ref(location.pathname)
 const menuOptions = computed(() => [
   {
     label: '首页',
     key: '/',
-    icon: renderIcon(HomeIcon),
+    icon: HomeIcon,
   },
   {
     label: '快速登录',
-    icon: renderIcon(OpenIcon),
-    show: user.hasPermission('menu.autologin') && !!config.config["autologin.enable"],
+    icon: OpenIcon,
+    show: user.hasPermission('menu.autologin') && !!config.config['autologin.enable'],
     key: '/autologin',
   },
   {
     label: '快速登录（管理员）',
-    icon: renderIcon(OpenIcon),
-    show: user.hasPermission('menu.autologin') && !!config.config["autologin.enable"],
+    icon: OpenIcon,
+    show: user.hasPermission('menu.autologin') && !!config.config['autologin.enable'],
     key: '/autologin/admin',
   },
   {
     label: 'Frp',
-    icon: renderIcon(FrpAuthIcon),
+    icon: FrpAuthIcon,
     key: '/frp',
-    show: user.hasPermission('menu.frp') && !!config.config["frp.enable"],
+    show: user.hasPermission('menu.frp') && !!config.config['frp.enable'],
     children: [
       {
         label: 'Token管理',
-        icon: renderIcon(TokenIcon),
+        icon: TokenIcon,
         show: user.hasPermission('frp.token.get'),
         key: '/frp/token',
       },
       {
         label: '端口规则管理',
-        icon: renderIcon(PortIcon),
+        icon: PortIcon,
         show: user.hasPermission('frp.rule.get'),
         key: '/frp/rule',
       },
       {
         label: '客户端管理',
-        icon: renderIcon(ClientIcon),
+        icon: ClientIcon,
         show: user.hasPermission('frp.api.client'),
         key: '/frp/client',
       },
       {
         label: '映射管理',
-        icon: renderIcon(ProxyIcon),
+        icon: ProxyIcon,
         show: user.hasPermission('frp.api.proxy'),
         key: '/frp/proxy',
       },
       {
         label: '配置生成',
-        icon: renderIcon(ConfigIcon),
+        icon: ConfigIcon,
         key: '/frp/config',
       },
     ],
@@ -106,27 +97,27 @@ const menuOptions = computed(() => [
   {
     label: 'Frp（管理员）',
     key: '/frp/admin',
-    show: user.isAdmin && !!config.config["frp.enable"],
-    icon: renderIcon(FrpAdminIcon),
+    show: user.isAdmin && !!config.config['frp.enable'],
+    icon: FrpAdminIcon,
     children: [
       {
         label: 'Token管理',
-        icon: renderIcon(TokenIcon),
+        icon: TokenIcon,
         key: '/frp/admin/token',
       },
       {
         label: '端口规则管理',
-        icon: renderIcon(PortIcon),
+        icon: PortIcon,
         key: '/frp/admin/rule',
       },
       {
         label: '客户端管理',
-        icon: renderIcon(ClientIcon),
+        icon: ClientIcon,
         key: '/frp/admin/client',
       },
       {
         label: '映射管理',
-        icon: renderIcon(ProxyIcon),
+        icon: ProxyIcon,
         key: '/frp/admin/proxy',
       },
     ],
@@ -134,92 +125,92 @@ const menuOptions = computed(() => [
   {
     label: 'OpenVPN管理',
     key: '/openvpn',
-    show: user.hasPermission('menu.openvpn') && !!config.config["openvpn.enable"],
-    icon: renderIcon(OpenVPNIcon),
+    show: user.hasPermission('menu.openvpn') && !!config.config['openvpn.enable'],
+    icon: OpenVPNIcon,
     children: [
       {
         label: '用户管理',
         key: '/openvpn/user',
-        icon: renderIcon(UserIcon),
+        icon: UserIcon,
       },
       {
         label: 'IP组管理',
         key: '/openvpn/group',
-        icon: renderIcon(IPGroupIcon)
+        icon: IPGroupIcon
       },
       {
         label: '客户端管理',
         key: '/openvpn/client',
-        icon: renderIcon(ClientIcon)
+        icon: ClientIcon
       }
     ]
   },
   {
     label: 'Proxmox VE管理',
     key: '/pve',
-    show: user.isAdmin && !!config.config["proxmox.enable"],
-    icon: renderIcon(ProxmoxIcon),
+    show: user.isAdmin && !!config.config['proxmox.enable'],
+    icon: ProxmoxIcon,
     children: [
       {
         label: '节点管理',
         key: '/pve/node',
-        icon: renderIcon(ServerIcon)
+        icon: ServerIcon
       },
       {
         label: 'QEMU管理',
         key: '/pve/qemu',
-        icon: renderIcon(ClientIcon)
+        icon: ClientIcon
       },
       {
         label: 'LXC管理',
         key: '/pve/lxc',
-        icon: renderIcon(ClientIcon)
+        icon: ClientIcon
       }
     ]
   },
   {
     label: '邮箱管理',
     key: '/mail',
-    show: user.hasPermission('menu.mail') && !!config.config["mail.enable"],
-    icon: renderIcon(MailIcon),
+    show: user.hasPermission('menu.mail') && !!config.config['mail.enable'],
+    icon: MailIcon,
     children: [
       {
         label: '域名管理',
         key: '/mail/domain',
-        icon: renderIcon(ListIcon),
+        icon: ListIcon,
       },
       {
         label: '邮箱列表',
         key: '/mail/list',
-        icon: renderIcon(ListIcon),
+        icon: ListIcon,
       },
       {
         label: '邮件管理',
         key: '/mail/message',
-        icon: renderIcon(InfoIcon),
+        icon: InfoIcon,
       },
     ],
   },
   {
     label: 'Outlook管理',
     key: '/outlook',
-    show: user.hasPermission('menu.outlook') && !!config.config["outlook.enable"],
-    icon: renderIcon(OutlookIcon),
+    show: user.hasPermission('menu.outlook') && !!config.config['outlook.enable'],
+    icon: OutlookIcon,
     children: [
       {
         label: '分组管理',
         key: '/outlook/domain',
-        icon: renderIcon(ListIcon)
+        icon: ListIcon
       },
       {
         label: '邮箱列表',
         key: '/outlook/list',
-        icon: renderIcon(ListIcon),
+        icon: ListIcon,
       },
       {
         label: '邮件管理',
         key: '/outlook/message',
-        icon: renderIcon(InfoIcon),
+        icon: InfoIcon,
       },
     ],
   },
@@ -227,56 +218,84 @@ const menuOptions = computed(() => [
     label: '管理员设置',
     key: '/admin',
     show: user.isAdmin,
-    icon: renderIcon(AdminIcon),
+    icon: AdminIcon,
     children: [
       {
         label: '用户管理',
         key: '/admin/user',
-        icon: renderIcon(UserIcon),
+        icon: UserIcon,
       },
       {
         label: '用户组管理',
         key: '/admin/group',
-        icon: renderIcon(GroupIcon),
+        icon: GroupIcon,
       },
       {
         label: '权限管理',
         key: '/admin/permission',
-        icon: renderIcon(PermissionIcon),
+        icon: PermissionIcon,
       },
       {
         label: '系统设置',
         key: '/admin/system',
-        icon: renderIcon(AppsIcon)
+        icon: AppsIcon
       },
       {
         label: '所有设置',
         key: '/admin/settings',
-        icon: renderIcon(ListIcon)
+        icon: ListIcon
       },
       {
         label: '版本管理',
         key: '/admin/version',
-        icon: renderIcon(InfoCircleIcon)
+        icon: InfoCircleIcon
       }
     ],
   },
   {
     label: '用户中心',
-    icon: renderIcon(UserIcon),
+    icon: UserIcon,
     key: '/user',
   },
   {
     label: '开发者功能',
-    icon: renderIcon(DeveloperIcon),
+    icon: DeveloperIcon,
     key: '/developer',
     show: user.hasPermission('menu.developer'),
   },
 ])
 
-setInterval(() => {
-  urlPath.value = location.pathname
-}, 100)
+const visibleOptions = computed(() =>
+  menuOptions.value
+    .filter((item) => item.show !== false)
+    .map((item) =>
+      item.children
+        ? { ...item, children: item.children.filter((child) => child.show !== false) }
+        : item
+    )
+)
+
+const opened = ref([])
+watch(
+  () => route.path,
+  (path) => {
+    const group = visibleOptions.value.find((item) =>
+      item.children ? item.children.some((child) => child.key === path) : false
+    )
+    if (group) {
+      opened.value = [group.key]
+    }
+  },
+  { immediate: true }
+)
+
+function onOpenedChange(value) {
+  opened.value = value
+  if (menuCollapse.collapse && value.length > 0) {
+    menuCollapse.collapse = false
+  }
+}
+
 async function loadConfig(key) {
   let [status, data] = await getConfig(key)
   if (!status) {
@@ -290,12 +309,12 @@ async function loadConfig(key) {
   }
 }
 async function loadDataList() {
-  await loadConfig("frp.enable")
-  await loadConfig("openvpn.enable")
-  await loadConfig("mail.enable")
-  await loadConfig("outlook.enable")
-  await loadConfig("proxmox.enable")
-  await loadConfig("autologin.enable")
+  await loadConfig('frp.enable')
+  await loadConfig('openvpn.enable')
+  await loadConfig('mail.enable')
+  await loadConfig('outlook.enable')
+  await loadConfig('proxmox.enable')
+  await loadConfig('autologin.enable')
 }
 
 onMounted(() => {
@@ -308,31 +327,62 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-layout-sider
-    bordered
+  <v-navigation-drawer
+    :rail="menuCollapse.collapse"
     :width="240"
-    collapse-mode="width"
-    :collapsed-width="48"
-    :collapsed="menuCollapse.collapse"
-    @collapse="menuCollapse.collapse = true"
-    @expand="menuCollapse.collapse = false"
-    show-trigger
+    :rail-width="56"
+    permanent
+    border="end"
+    color="surface"
   >
-    <n-menu
-      :options="menuOptions"
-      class="menu"
-      :value="urlPath"
-      :collapsed="menuCollapse.collapse"
-      :collapsed-width="48"
-      :collapsed-icon-size="20"
-      @update-value="menuChange"
-      accordion
-    ></n-menu>
-  </n-layout-sider>
+    <v-list
+      :opened="opened"
+      nav
+      density="compact"
+      color="primary"
+      class="menu py-3"
+      @update:opened="onOpenedChange"
+    >
+      <template v-for="item in visibleOptions" :key="item.key">
+        <v-list-group v-if="item.children" :value="item.key">
+          <template #activator="{ props }">
+            <v-list-item v-bind="props" :title="item.label">
+              <template #prepend>
+                <v-icon :icon="item.icon" />
+              </template>
+            </v-list-item>
+          </template>
+          <v-list-item
+            v-for="child in item.children"
+            :key="child.key"
+            :to="child.key"
+            :title="child.label"
+            color="primary"
+            @click="event.emit('trigger-menu-refresh')"
+          >
+            <template #prepend>
+              <v-icon :icon="child.icon" />
+            </template>
+          </v-list-item>
+        </v-list-group>
+        <v-list-item
+          v-else
+          :to="item.key"
+          :title="item.label"
+          color="primary"
+          @click="event.emit('trigger-menu-refresh')"
+        >
+          <template #prepend>
+            <v-icon :icon="item.icon" />
+          </template>
+        </v-list-item>
+      </template>
+    </v-list>
+  </v-navigation-drawer>
 </template>
 
 <style scoped>
 .menu {
-  height: calc(100vh - 75px);
+  min-height: 100%;
 }
 </style>

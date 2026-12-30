@@ -8,9 +8,9 @@ import {
   updateOpenVPNUser,
 } from '@/api/index.js'
 import { useOpenVPNGroupStore, useOpenVPNUserStore, useUserStore } from '@/stores/index.js'
-import { NButton, NFlex, NSwitch, useDialog, useLoadingBar, useMessage } from 'naive-ui'
-import {h, onMounted, onUnmounted, ref} from 'vue'
-import {event} from "@/utils/event.js";
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -29,124 +29,91 @@ const userShare = ref(0)
 const userEnable = ref(true)
 const userGroup = ref([])
 
-const columns = [
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 50,
+    sortable: false,
   },
   {
     title: '用户名',
     key: 'username',
     width: 120,
+    sortable: false,
   },
   {
     title: '密码',
     key: 'passwd',
     width: 150,
-    render(row) {
-      return h(
-        'span',
-        {
-          class: 'hide-password',
-        },
-        row.passwd,
-      )
-    },
+    sortable: false,
   },
   {
     title: '共享数量',
     key: 'share',
     width: 100,
+    sortable: false,
   },
   {
     title: '可用IP',
     key: 'ip',
     width: 100,
-    render(row) {
-      const obj = row.src_addr.object
-      if (obj) {
-        return obj
-          .map((user_group) => {
-            return openVPNGroup.groups
-              .find((group) => user_group.gid === `IPGP${group.id}`)
-              .group_value.map((gv_item) => {
-                return gv_item.ip
-              })
-              .join(', ')
-          })
-          .join(', ')
-      } else {
-        return '-'
-      }
-    },
+    sortable: false,
   },
   {
     title: '连接时间',
     key: 'start_time',
     width: 200,
-    render(row) {
-      if (row.start_time === 0) {
-        return '-'
-      }
-      const date = new Date(row.start_time * 1000)
-      return date.toLocaleString()
-    },
+    sortable: false,
   },
   {
     title: '断开时间',
     key: 'last_offtime',
     width: 200,
-    render(row) {
-      if (row.last_offtime === 0) {
-        return '-'
-      }
-      const date = new Date(row.last_offtime * 1000)
-      return date.toLocaleString()
-    },
+    sortable: false,
   },
   {
     title: '启用',
     key: 'enabled',
     width: 50,
-    render(row) {
-      return h(NSwitch, {
-        value: row.enabled === 'yes',
-      })
-    },
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 200,
-    render(row) {
-      return h(NFlex, {}, [
-        h(
-          NButton,
-          {
-            type: 'primary',
-            size: 'large',
-            onClick() {
-              openUpdateModal(row)
-            },
-          },
-          '编辑',
-        ),
-        h(
-          NButton,
-          {
-            type: 'error',
-            size: 'large',
-            onClick() {
-              deleteUser(row)
-            },
-          },
-          '删除',
-        ),
-      ])
-    },
+    sortable: false,
   },
 ]
+
+function availableIP(row) {
+  const obj = row.src_addr?.object
+  if (obj) {
+    return obj
+      .map((user_group) => {
+        const group = openVPNGroup.groups.find((group) => user_group.gid === `IPGP${group.id}`)
+        if (!group) return ''
+        return group.group_value
+          .map((gv_item) => {
+            return gv_item.ip
+          })
+          .join(', ')
+      })
+      .join(', ')
+  } else {
+    return '-'
+  }
+}
+function formatTime(ts) {
+  if (!ts) {
+    return '-'
+  }
+  const date = new Date(ts * 1000)
+  return date.toLocaleString()
+}
+function groupLabel(item) {
+  return `${item.group_value.map((value) => value.ip).join(', ')} (${item.group_name})`
+}
 
 const dialogError = (content) => {
   dialog.error({
@@ -289,56 +256,111 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">OpenVPN 用户管理</n-h1>
-    </template>
-    <n-flex>
-      <n-button size="large" type="primary" @click="openCreateModal()">创建用户</n-button>
-      <n-data-table :data="openVPNUser.users" :columns="columns"></n-data-table>
-    </n-flex>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card style="max-width: 400px">
-      <template #header>
-        <h3>{{ createUser ? '创建' : '编辑' }}用户</h3>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createUser">
-          <n-input :value="userId" readonly disabled></n-input>
-        </n-form-item>
-        <n-form-item label="用户名">
-          <n-input v-model:value="username"></n-input>
-        </n-form-item>
-        <n-form-item label="密码">
-          <n-input v-model:value="userpass" type="password" show-password-on="click"></n-input>
-        </n-form-item>
-        <n-form-item label="共享数量">
-          <n-input-number v-model:value="userShare"></n-input-number>
-        </n-form-item>
-        <n-form-item label="启用">
-          <n-switch v-model:value="userEnable"></n-switch>
-        </n-form-item>
-        <n-form-item label="IP组">
-          <n-scrollbar style="height: 100px">
-            <n-checkbox-group v-model:value="userGroup">
-              <n-flex>
-                <n-checkbox v-for="item in openVPNGroup.groups" :value="item.id">
-                  {{ item.group_value.map((item) => item.ip).join(', ') }} ({{ item.group_name }})
-                </n-checkbox>
-              </n-flex>
-            </n-checkbox-group>
-          </n-scrollbar>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" @click="showModal = false">取消</n-button>
-          <n-button size="large" type="primary" @click="submitModal()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">OpenVPN 用户管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn size="large" color="primary" @click="openCreateModal()">创建用户</v-btn>
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="openVPNUser.users"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.passwd="{ item }">
+          <span class="hide-password">{{ item.passwd }}</span>
+        </template>
+        <template #item.ip="{ item }">
+          {{ availableIP(item) }}
+        </template>
+        <template #item.start_time="{ item }">
+          {{ formatTime(item.start_time) }}
+        </template>
+        <template #item.last_offtime="{ item }">
+          {{ formatTime(item.last_offtime) }}
+        </template>
+        <template #item.enabled="{ item }">
+          <v-switch
+            :model-value="item.enabled === 'yes'"
+            color="primary"
+            density="compact"
+            hide-details
+            disabled
+          />
+        </template>
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="error" @click="deleteUser(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="440">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createUser ? '创建' : '编辑' }}用户</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createUser"
+            :model-value="userId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            readonly
+            disabled
+          />
+          <v-text-field
+            v-model="username"
+            label="用户名"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-text-field
+            v-model="userpass"
+            label="密码"
+            type="password"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-text-field
+            v-model.number="userShare"
+            type="number"
+            label="共享数量"
+            variant="outlined"
+            density="comfortable"
+          />
+          <div class="d-flex align-center ga-3">
+            <span>启用</span>
+            <v-switch v-model="userEnable" color="primary" hide-details density="compact" />
+          </div>
+          <div>
+            <div class="form-label">IP组</div>
+            <div class="ip-group-list">
+              <v-checkbox
+                v-for="item in openVPNGroup.groups"
+                :key="item.id"
+                v-model="userGroup"
+                :value="item.id"
+                :label="groupLabel(item)"
+                color="primary"
+                density="compact"
+                hide-details
+              />
+            </div>
+          </div>
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn size="large" variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn size="large" color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style>
@@ -349,5 +371,21 @@ onUnmounted(() => {
 .hide-password:hover {
   filter: blur(0) opacity(1);
   transition: all 0.3s;
+}
+</style>
+
+<style scoped>
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
+
+.ip-group-list {
+  height: 100px;
+  overflow-y: auto;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 8px;
+  padding: 4px 8px;
 }
 </style>

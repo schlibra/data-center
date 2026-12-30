@@ -1,73 +1,149 @@
 <script setup>
 import { useFrpConfigStore } from '@/stores'
-import {onMounted, ref} from 'vue'
-import { getFrpInfo } from "@/api";
-import {useDialog} from "naive-ui";
+import { ref } from 'vue'
 
-const dialog = useDialog()
 const configRef = ref(null)
 
 const copyConfig = () => {
-  configRef.value.focus()
-  document.execCommand("copy")
+  const el = configRef.value?.$el?.querySelector('textarea')
+  if (!el) return
+  el.focus()
+  el.select()
+  document.execCommand('copy')
 }
 
 const frpConfig = useFrpConfigStore()
 const selectOptions = [
   {
-    label: "TCP",
-    value: "tcp",
+    label: 'TCP',
+    value: 'tcp',
   },
   {
-    label: "UDP",
-    value: "udp",
+    label: 'UDP',
+    value: 'udp',
   }
 ]
 function onCreate() {
   return {
-    name: "",
-    type: "",
-    localIP: "",
-    localPort: "",
-    remotePort: "",
+    name: '',
+    type: '',
+    localIP: '',
+    localPort: '',
+    remotePort: '',
   }
+}
+function addConfig() {
+  frpConfig.mainConfig.push(onCreate())
+}
+function removeConfig(index) {
+  frpConfig.mainConfig.splice(index, 1)
 }
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">配置生成</n-h1>
-    </template>
-    <n-form>
-      <n-form-item label="前置配置">
-        <n-input type="textarea" :rows="2" v-model:value="frpConfig.preConfig"></n-input>
-      </n-form-item>
-      <n-form-item label="映射配置">
-        <n-dynamic-input v-model:value="frpConfig.mainConfig" @create="onCreate()">
-          <template #create-button-default>
-            <span>创建映射配置</span>
-          </template>
-          <template #default="{ value }">
-            <n-input v-model:value="value.name" placeholder="名称" style="max-width: 150px"></n-input>
-            <n-input v-model:value="value.localIP" placeholder="本地IP" style="max-width: 150px"></n-input>
-            <n-select :options="selectOptions" v-model:value="value.type" placeholder="映射类型" style="max-width: 150px"></n-select>
-            <n-input-number v-model:value="value.localPort" placeholder="本地端口" style="max-width: 150px"></n-input-number>
-            <n-input-number v-model:value="value.remotePort" placeholder="远程端口" style="max-width: 150px"></n-input-number>
-          </template>
-        </n-dynamic-input>
-      </n-form-item>
-      <n-form-item label="完整配置">
-        <n-input type="textarea" ref="configRef" :value="frpConfig.resultConfig" :rows="8"></n-input>
-      </n-form-item>
-    </n-form>
-    <template #action>
-      <n-flex justify="center">
-        <n-button type="warning" size="large" @click="frpConfig.clear()">清空</n-button>
-        <n-button type="primary" size="large" @click="copyConfig()">复制</n-button>
-      </n-flex>
-    </template>
-  </n-card>
-</template>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">配置生成</v-card-title>
+    <v-card-text class="pt-5">
+      <div class="d-flex flex-column ga-5">
+        <div>
+          <div class="form-label">前置配置</div>
+          <v-textarea
+            v-model="frpConfig.preConfig"
+            rows="2"
+            variant="outlined"
+            hide-details
+          />
+        </div>
 
-<style scoped></style>
+        <div>
+          <div class="form-label">映射配置</div>
+          <div class="d-flex flex-column ga-2">
+            <v-card
+              v-for="(item, index) in frpConfig.mainConfig"
+              :key="index"
+              variant="outlined"
+              rounded="lg"
+              class="pa-3"
+            >
+              <div class="d-flex flex-wrap align-center ga-2">
+                <v-text-field
+                  v-model="item.name"
+                  placeholder="名称"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  style="max-width: 150px"
+                />
+                <v-text-field
+                  v-model="item.localIP"
+                  placeholder="本地IP"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  style="max-width: 150px"
+                />
+                <v-select
+                  v-model="item.type"
+                  :items="selectOptions"
+                  item-title="label"
+                  item-value="value"
+                  placeholder="映射类型"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  style="max-width: 150px"
+                />
+                <v-text-field
+                  v-model="item.localPort"
+                  type="number"
+                  placeholder="本地端口"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  style="max-width: 150px"
+                />
+                <v-text-field
+                  v-model="item.remotePort"
+                  type="number"
+                  placeholder="远程端口"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  style="max-width: 150px"
+                />
+                <v-btn
+                  icon="mdi-delete-outline"
+                  variant="text"
+                  color="error"
+                  size="small"
+                  @click="removeConfig(index)"
+                />
+              </div>
+            </v-card>
+            <div>
+              <v-btn color="primary" variant="tonal" prepend-icon="mdi-plus" @click="addConfig()">
+                创建映射配置
+              </v-btn>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="form-label">完整配置</div>
+          <v-textarea
+            ref="configRef"
+            :model-value="frpConfig.resultConfig"
+            rows="8"
+            variant="outlined"
+            hide-details
+            class="mono"
+          />
+        </div>
+      </div>
+    </v-card-text>
+    <v-card-actions class="justify-center pb-5 ga-3">
+      <v-btn color="warning" size="large" @click="frpConfig.clear()">清空</v-btn>
+      <v-btn color="primary" size="large" @click="copyConfig()">复制</v-btn>
+    </v-card-actions>
+  </v-card>
+</template>

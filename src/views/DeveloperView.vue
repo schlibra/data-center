@@ -1,10 +1,10 @@
 <script setup>
-import {onMounted, onUnmounted, ref} from 'vue'
-import { useDialog, useLoadingBar, useMessage } from 'naive-ui'
-import {generateUserApiKey, getUserApiKey, getUserInfo} from '@/api'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import { generateUserApiKey, getUserApiKey, getUserInfo } from '@/api'
 import { useUserStore, useTokenStore } from '@/stores'
 import router from '@/router'
-import {event} from "@/utils/event.js";
+import { event } from '@/utils/event.js'
 
 const loadingBar = useLoadingBar()
 const message = useMessage()
@@ -24,16 +24,20 @@ const dialogError = (content) => {
 }
 
 const copyToken = () => {
-  tokenRef.value.select()
+  const el = tokenRef.value?.$el?.querySelector('textarea')
+  if (!el) return
+  el.select()
   document.execCommand('copy')
 }
 const copyApiKey = () => {
-  apiKeyRef.value.select()
+  const el = apiKeyRef.value?.$el?.querySelector('textarea')
+  if (!el) return
+  el.select()
   document.execCommand('copy')
 }
 function generateApiKey() {
   dialog.info({
-    title: "是否生成API Key",
+    title: '是否生成API Key',
     content: '是否生成API Key，之前生成的API Key将失效',
     positiveText: '确定',
     negativeText: '取消',
@@ -92,9 +96,9 @@ function clearData() {
 }
 function clearCache() {
   caches.keys().then(
-      keys => keys.forEach(item => {
-        caches.delete(item)
-      })
+    keys => keys.forEach(item => {
+      caches.delete(item)
+    })
   )
   message.success('缓存清空成功')
   location.reload()
@@ -109,50 +113,63 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">开发者功能</n-h1>
-    </template>
-    <n-form>
-      <n-form-item label="用户Token">
-        <n-flex>
-          <n-input
-            ref="tokenRef"
-            v-model:value="token.token"
-            type="textarea"
-            :rows="5"
-            style="min-width: 600px"
-            placeholder="用户Token"
-          ></n-input>
-          <n-button size="large" type="primary" @click="copyToken()">复制</n-button>
-        </n-flex>
-      </n-form-item>
-      <n-form-item label="API Key">
-        <n-space vertical>
-          <n-input style="min-width: 600px" :rows="5" ref="apiKeyRef" type="textarea" :value="token.apiKey" placeholder="API Key"></n-input>
-          <n-flex>
-            <n-button type="warning" size="large" @click="generateApiKey()">生成Key</n-button>
-            <n-button type="info" size="large" @click="getApiKey()">获取Key</n-button>
-            <n-button type="primary" size="large" @click="copyApiKey()">复制</n-button>
-          </n-flex>
-        </n-space>
-      </n-form-item>
-      <n-form-item label="清空缓存">
-        <n-space vertical>
-          <n-text>用于在网站更新时清理缓存以同步最新版本页面</n-text>
-          <n-button type="warning" size="large" @click="clearCache()">清空缓存</n-button>
-        </n-space>
-      </n-form-item>
-      <n-form-item label="清空数据">
-        <n-space vertical>
-          <n-text style="color: gray"
-            >这个操作将会清空该站点在本地存储的所有数据，可能可以解决一些问题，清空后需要重新登录</n-text
-          >
-          <n-button type="error" size="large" @click="clearData()">清空数据</n-button>
-        </n-space>
-      </n-form-item>
-    </n-form>
-  </n-card>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">开发者功能</v-card-title>
+    <v-card-text class="pt-5">
+      <div class="d-flex flex-column ga-5">
+        <div>
+          <div class="form-label">用户Token</div>
+          <div class="d-flex ga-3 align-center">
+            <v-textarea
+              ref="tokenRef"
+              v-model="token.token"
+              rows="5"
+              placeholder="用户Token"
+              variant="outlined"
+              class="code-field"
+              hide-details
+            />
+            <v-btn size="large" color="primary" @click="copyToken()">复制</v-btn>
+          </div>
+        </div>
+
+        <div>
+          <div class="form-label">API Key</div>
+          <v-textarea
+            ref="apiKeyRef"
+            :model-value="token.apiKey"
+            rows="5"
+            placeholder="API Key"
+            variant="outlined"
+            class="code-field"
+            hide-details
+          />
+          <div class="d-flex ga-3 mt-3">
+            <v-btn color="warning" size="large" @click="generateApiKey()">生成Key</v-btn>
+            <v-btn color="info" size="large" @click="getApiKey()">获取Key</v-btn>
+            <v-btn color="primary" size="large" @click="copyApiKey()">复制</v-btn>
+          </div>
+        </div>
+
+        <div>
+          <div class="form-label">清空缓存</div>
+          <div>用于在网站更新时清理缓存以同步最新版本页面</div>
+          <v-btn class="mt-3" color="warning" size="large" @click="clearCache()">清空缓存</v-btn>
+        </div>
+
+        <div>
+          <div class="form-label">清空数据</div>
+          <div class="text-medium-emphasis">这个操作将会清空该站点在本地存储的所有数据，可能可以解决一些问题，清空后需要重新登录</div>
+          <v-btn class="mt-3" color="error" size="large" @click="clearData()">清空数据</v-btn>
+        </div>
+      </div>
+    </v-card-text>
+  </v-card>
 </template>
 
-<style scoped></style>
+<style scoped>
+.code-field {
+  min-width: 600px;
+  max-width: 900px;
+}
+</style>

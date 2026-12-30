@@ -4,11 +4,13 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
+import vuetify from 'vite-plugin-vuetify'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
+    vuetify({ autoImport: true }),
     vueDevTools(),
     VitePWA({
       injectRegister: 'auto',
@@ -54,7 +56,7 @@ export default defineConfig({
             if (id.includes('echarts')) {
               return 'echarts'
             }
-            if (id.includes('naive-ui')) {
+            if (id.includes('vuetify')) {
               return 'ui-vendor'
             }
             return 'vendor'

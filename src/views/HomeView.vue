@@ -1,6 +1,6 @@
 <script setup>
-import {onMounted, onUnmounted} from 'vue'
-import { useDialog, useLoadingBar } from 'naive-ui'
+import { onMounted, onUnmounted } from 'vue'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
 import {
   useAdminGroupStore,
   useAdminPermissionStore,
@@ -31,11 +31,13 @@ import {
   getUserInfo,
 } from '@/api'
 import router from '@/router/index.js'
-import {getConfig} from "@/api/config.js";
-import {event} from "@/utils/event.js";
+import { getConfig } from '@/api/config.js'
+import { event } from '@/utils/event.js'
+import CountUp from '@/components/count-up.vue'
 
 const loadingBar = useLoadingBar()
 const dialog = useDialog()
+const message = useMessage()
 const config = useConfigStore()
 const user = useUserStore()
 const token = useTokenStore()
@@ -173,13 +175,13 @@ async function loadConfig(key) {
 }
 async function loadBasicData() {
   if (!(await loadUserInfo())) return
-  await loadConfig("frp.enable")
-  await loadConfig("openvpn.enable")
-  await loadConfig("mail.enable")
-  await loadConfig("outlook.enable")
-  await loadConfig("proxmox.enable")
-  await loadConfig("autologin.enable")
-  if (!!config.config["frp.enable"]) {
+  await loadConfig('frp.enable')
+  await loadConfig('openvpn.enable')
+  await loadConfig('mail.enable')
+  await loadConfig('outlook.enable')
+  await loadConfig('proxmox.enable')
+  await loadConfig('autologin.enable')
+  if (!!config.config['frp.enable']) {
     if (user.hasPermission('frp.token.get')) {
       if (!(await loadFrpTokenList())) return
     }
@@ -227,109 +229,126 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">首页</n-h1>
-    </template>
-    <n-timeline>
-      <n-timeline-item title="用户信息" type="info">
-        <n-scrollbar>
-          <n-table>
-            <n-thead>
-              <n-tr>
-                <n-th>用户ID</n-th>
-                <n-th>用户名</n-th>
-                <n-th>昵称</n-th>
-                <n-th>用户组名称</n-th>
-                <n-th>用户组ID</n-th>
-                <n-th>用户中心</n-th>
-              </n-tr>
-            </n-thead>
-            <n-tbody>
-              <n-tr>
-                <n-td>{{ user.userId }}</n-td>
-                <n-td>{{ user.username }}</n-td>
-                <n-td>{{ user.nickname }}</n-td>
-                <n-td>{{ user.groupName }}</n-td>
-                <n-td>{{ user.groupId }}</n-td>
-                <n-td>
-                  <n-button @click="goUser()" size="small" type="primary">用户中心</n-button>
-                </n-td>
-              </n-tr>
-            </n-tbody>
-          </n-table>
-        </n-scrollbar>
-      </n-timeline-item>
-      <n-timeline-item title="Frp信息" type="success" v-if="user.hasPermission('menu.frp') && !!config.config['frp.enable']">
-        <n-scrollbar>
-          <n-table>
-            <n-thead>
-              <n-tr>
-                <n-th>Token数量</n-th>
-                <n-th>端口规则数量</n-th>
-                <n-th>客户端数量</n-th>
-                <n-th>映射数量</n-th>
-              </n-tr>
-            </n-thead>
-            <n-tbody>
-              <n-tr>
-                <n-td><n-number-animation :from="0" :to="frpToken.count"></n-number-animation></n-td>
-                <n-td><n-number-animation :from="0" :to="frpRule.count"></n-number-animation></n-td>
-                <n-td><n-number-animation :from="0" :to="frpClient.count"></n-number-animation></n-td>
-                <n-td><n-number-animation :from="0" :to="frpProxy.count"></n-number-animation></n-td>
-              </n-tr>
-            </n-tbody>
-          </n-table>
-        </n-scrollbar>
-      </n-timeline-item>
-      <n-timeline-item title="Frp信息（管理员）" type="success" v-if="user.isAdmin && !!config.config['frp.enable']">
-        <n-scrollbar>
-          <n-table>
-            <n-thead>
-              <n-tr>
-                <n-th>Token数量</n-th>
-                <n-th>端口规则数量</n-th>
-                <n-th>客户端数量</n-th>
-                <n-th>映射数量</n-th>
-              </n-tr>
-            </n-thead>
-            <n-tbody>
-              <n-tr>
-                <n-td><n-number-animation :from="0" :to="frpAdminToken.count"></n-number-animation></n-td>
-                <n-td><n-number-animation :from="0" :to="frpAdminRule.count"></n-number-animation></n-td>
-                <n-td><n-number-animation :from="0" :to="frpAdminClient.count"></n-number-animation></n-td>
-                <n-td><n-number-animation :from="0" :to="frpAdminProxy.count"></n-number-animation></n-td>
-              </n-tr>
-            </n-tbody>
-          </n-table>
-        </n-scrollbar>
-      </n-timeline-item>
-      <n-timeline-item title="管理员信息" type="success" v-if="user.isAdmin">
-        <n-scrollbar>
-          <n-table>
-            <n-thead>
-              <n-tr>
-                <n-th>用户数量</n-th>
-                <n-th>用户组数量</n-th>
-                <n-th>用户权限数量</n-th>
-              </n-tr>
-            </n-thead>
-            <n-tbody>
-              <n-tr>
-                <n-td><n-number-animation :from="0" :to="adminUser.count"></n-number-animation></n-td>
-                <n-td><n-number-animation :from="0" :to="adminGroup.count"></n-number-animation></n-td>
-                <n-td><n-number-animation :from="0" :to="adminPermission.count"></n-number-animation></n-td>
-              </n-tr>
-            </n-tbody>
-          </n-table>
-        </n-scrollbar>
-      </n-timeline-item>
-    </n-timeline>
-  </n-card>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">首页</v-card-title>
+    <v-card-text class="pt-4">
+      <v-timeline density="compact" side="end" align="start" truncate-line="both">
+        <v-timeline-item dot-color="info" size="small">
+          <div class="timeline-title">用户信息</div>
+          <v-card variant="tonal" rounded="lg">
+            <v-table density="compact">
+              <thead>
+                <tr>
+                  <th>用户ID</th>
+                  <th>用户名</th>
+                  <th>昵称</th>
+                  <th>用户组名称</th>
+                  <th>用户组ID</th>
+                  <th>用户中心</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{{ user.userId }}</td>
+                  <td>{{ user.username }}</td>
+                  <td>{{ user.nickname }}</td>
+                  <td>{{ user.groupName }}</td>
+                  <td>{{ user.groupId }}</td>
+                  <td>
+                    <v-btn @click="goUser()" size="small" color="primary">用户中心</v-btn>
+                  </td>
+                </tr>
+              </tbody>
+            </v-table>
+          </v-card>
+        </v-timeline-item>
+
+        <v-timeline-item
+          dot-color="success"
+          size="small"
+          v-if="user.hasPermission('menu.frp') && !!config.config['frp.enable']"
+        >
+          <div class="timeline-title">Frp信息</div>
+          <v-card variant="tonal" rounded="lg">
+            <v-table density="compact">
+              <thead>
+                <tr>
+                  <th>Token数量</th>
+                  <th>端口规则数量</th>
+                  <th>客户端数量</th>
+                  <th>映射数量</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><CountUp :to="frpToken.count" /></td>
+                  <td><CountUp :to="frpRule.count" /></td>
+                  <td><CountUp :to="frpClient.count" /></td>
+                  <td><CountUp :to="frpProxy.count" /></td>
+                </tr>
+              </tbody>
+            </v-table>
+          </v-card>
+        </v-timeline-item>
+
+        <v-timeline-item
+          dot-color="success"
+          size="small"
+          v-if="user.isAdmin && !!config.config['frp.enable']"
+        >
+          <div class="timeline-title">Frp信息（管理员）</div>
+          <v-card variant="tonal" rounded="lg">
+            <v-table density="compact">
+              <thead>
+                <tr>
+                  <th>Token数量</th>
+                  <th>端口规则数量</th>
+                  <th>客户端数量</th>
+                  <th>映射数量</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><CountUp :to="frpAdminToken.count" /></td>
+                  <td><CountUp :to="frpAdminRule.count" /></td>
+                  <td><CountUp :to="frpAdminClient.count" /></td>
+                  <td><CountUp :to="frpAdminProxy.count" /></td>
+                </tr>
+              </tbody>
+            </v-table>
+          </v-card>
+        </v-timeline-item>
+
+        <v-timeline-item dot-color="success" size="small" v-if="user.isAdmin">
+          <div class="timeline-title">管理员信息</div>
+          <v-card variant="tonal" rounded="lg">
+            <v-table density="compact">
+              <thead>
+                <tr>
+                  <th>用户数量</th>
+                  <th>用户组数量</th>
+                  <th>用户权限数量</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><CountUp :to="adminUser.count" /></td>
+                  <td><CountUp :to="adminGroup.count" /></td>
+                  <td><CountUp :to="adminPermission.count" /></td>
+                </tr>
+              </tbody>
+            </v-table>
+          </v-card>
+        </v-timeline-item>
+      </v-timeline>
+    </v-card-text>
+  </v-card>
 </template>
 
-<style>
-.n-card-header {
-  padding-bottom: 0 !important;
+<style scoped>
+.timeline-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 8px;
 }
 </style>

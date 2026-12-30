@@ -1,11 +1,17 @@
 <script setup>
-import { darkTheme, lightTheme, zhCN } from 'naive-ui'
+import { computed, ref, watchEffect } from 'vue'
+import { useTheme } from 'vuetify'
 import HeaderComponent from '@/components/header-component.vue'
 import MenuComponent from '@/components/menu-component.vue'
-import { computed, ref } from 'vue'
+import AppFeedback from '@/components/AppFeedback.vue'
 import { useThemeStore } from '@/stores/theme.js'
 
 const theme = useThemeStore()
+const vuetifyTheme = useTheme()
+watchEffect(() => {
+  vuetifyTheme.change(theme.dark ? 'dark' : 'light')
+})
+
 const noMenuList = ['/login', '/register', '/404']
 const urlPath = ref(location.pathname)
 
@@ -16,36 +22,14 @@ setInterval(() => {
 </script>
 
 <template>
-  <n-config-provider :theme="theme.dark ? darkTheme : lightTheme" :locale="zhCN">
-    <n-message-provider>
-      <n-dialog-provider>
-        <n-modal-provider>
-          <n-layout class="main">
-            <n-layout-header>
-              <header-component></header-component>
-            </n-layout-header>
-            <n-loading-bar-provider>
-              <n-layout :has-sider="showMenu">
-                <menu-component v-if="showMenu"></menu-component>
-                <n-layout-content>
-                  <n-flex align="center" justify="center">
-                    <n-scrollbar style="max-height: calc(100vh - 75px)" v-if="showMenu">
-                      <RouterView></RouterView>
-                    </n-scrollbar>
-                    <RouterView v-else></RouterView>
-                  </n-flex>
-                </n-layout-content>
-              </n-layout>
-            </n-loading-bar-provider>
-          </n-layout>
-        </n-modal-provider>
-      </n-dialog-provider>
-    </n-message-provider>
-  </n-config-provider>
+  <v-app>
+    <header-component />
+    <menu-component v-if="showMenu" />
+    <v-main>
+      <v-container fluid class="page-container">
+        <RouterView />
+      </v-container>
+    </v-main>
+    <app-feedback />
+  </v-app>
 </template>
-
-<style scoped>
-.main {
-  height: 100vh;
-}
-</style>
