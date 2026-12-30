@@ -27,6 +27,9 @@ import {usePveQemuStore} from "@/stores/pve/pve-qemu.js";
 import {usePveLxcStore} from "@/stores/pve/pve-lxc.js";
 import {useAutoLoginStore} from "@/stores/autologin/autologin.js";
 import {useAdminAutoLoginStore} from "@/stores/autologin/admin-autologin.js";
+import {useOutlookDomainStore} from '@/stores/outlook/outlook-domain.js'
+import {useOutlookListStore} from '@/stores/outlook/outlook-list.js'
+import {useOutlookMessageStore} from '@/stores/outlook/outlook-message.js'
 
 export {
   useTokenStore,
@@ -58,4 +61,7 @@ export {
   usePveNodeStore,
   useAutoLoginStore,
   useAdminAutoLoginStore,
+  useOutlookListStore,
+  useOutlookMessageStore,
+  useOutlookDomainStore,
 }
