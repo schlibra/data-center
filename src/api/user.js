@@ -1,8 +1,5 @@
 import axios from 'axios'
-import { useTokenStore } from '@/stores'
 import { apiBack, apiError } from '@/utils'
-
-const token = useTokenStore()
 
 async function loginKey(username) {
   try {
@@ -45,7 +42,7 @@ async function registerUser(username, password, nickname) {
 }
 async function getUserInfo() {
   try {
-    return apiBack(await axios.get('/api/user', token.config))
+    return apiBack(await axios.get('/api/user'))
   } catch (e) {
     return apiError(e)
   }
@@ -57,7 +54,6 @@ async function updateUser(nickname) {
       {
         nickname,
       },
-      token.config,
     ))
   } catch (e) {
     return apiError(e)
@@ -70,7 +66,6 @@ async function setUserPassword(password) {
       {
         password,
       },
-      token.config,
     ))
   } catch (e) {
     return apiError(e)
@@ -78,21 +73,21 @@ async function setUserPassword(password) {
 }
 async function logoutUser() {
   try {
-    return apiBack(await axios.post('/api/user/logout', {}, token.config))
+    return apiBack(await axios.post('/api/user/logout', {}))
   } catch (e) {
     return apiError(e)
   }
 }
 async function generateUserApiKey() {
   try {
-    return apiBack(await axios.post('/api/user/api', {}, token.config))
+    return apiBack(await axios.post('/api/user/api', {}))
   } catch (e) {
     return apiError(e)
   }
 }
 async function getUserApiKey() {
   try {
-    return apiBack(await axios.get('/api/user/api', token.config))
+    return apiBack(await axios.get('/api/user/api'))
   } catch (e) {
     return apiError(e)
   }

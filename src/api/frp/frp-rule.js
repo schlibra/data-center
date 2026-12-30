@@ -1,19 +1,16 @@
 import axios from 'axios'
-import { useTokenStore } from '@/stores'
 import { apiBack, apiError } from '@/utils'
-
-const token = useTokenStore()
 
 async function getFrpRuleList() {
   try {
-    return apiBack(await axios.get('/api/frp/rule', token.config))
+    return apiBack(await axios.get('/api/frp/rule'))
   } catch (e) {
     return apiError(e)
   }
 }
 async function getFrpRuleInfo(id) {
   try {
-    return apiBack(await axios.get(`/api/frp/rule/${id}`, token.config))
+    return apiBack(await axios.get(`/api/frp/rule/${id}`))
   } catch (e) {
     return apiError(e)
   }
@@ -27,7 +24,6 @@ async function createFrpRule(min, max, tokenId) {
         max,
         token: tokenId,
       },
-      token.config,
     ))
   } catch (e) {
     return apiError(e)
@@ -42,7 +38,6 @@ async function updateFrpRule(id, min, max, tokenId) {
         max,
         token: tokenId,
       },
-      token.config,
     ))
   } catch (e) {
     return apiError(e)
@@ -50,7 +45,7 @@ async function updateFrpRule(id, min, max, tokenId) {
 }
 async function deleteFrpRule(id) {
   try {
-    return apiBack(await axios.delete(`/api/frp/rule/${id}`, token.config))
+    return apiBack(await axios.delete(`/api/frp/rule/${id}`))
   } catch (e) {
     return apiError(e)
   }

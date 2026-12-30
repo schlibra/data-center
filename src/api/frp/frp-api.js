@@ -1,12 +1,9 @@
 import axios from 'axios'
-import { useTokenStore } from '@/stores'
 import { apiBack, apiError } from '@/utils'
-
-const token = useTokenStore()
 
 async function getFrpClientList() {
   try {
-    return apiBack(await axios.get('/api/frp/api/client', token.config))
+    return apiBack(await axios.get('/api/frp/api/client'))
   } catch (e) {
     return apiError(e)
   }
@@ -14,14 +11,14 @@ async function getFrpClientList() {
 
 async function getFrpProxyList() {
   try {
-    return apiBack(await axios.get('/api/frp/api/proxy', token.config))
+    return apiBack(await axios.get('/api/frp/api/proxy'))
   } catch (e) {
     return apiError(e)
   }
 }
 async function getFrpInfo() {
   try {
-    return apiBack(await axios.get('/api/frp/api/info', token.config))
+    return apiBack(await axios.get('/api/frp/api/info'))
   } catch (e) {
     return apiError(e)
   }

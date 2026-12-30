@@ -1,19 +1,16 @@
-import {useTokenStore} from "@/stores/index.js";
 import {apiBack, apiError} from "@/utils/index.js";
 import axios from "axios";
 
-const token = useTokenStore()
-
 async function getPveQemuStatus(node, vmId) {
     try {
-        return apiBack(await axios.get(`/api/pve/qemu-status/${node}/${vmId}`, token.config))
+        return apiBack(await axios.get(`/api/pve/qemu-status/${node}/${vmId}`))
     } catch (e) {
         return apiError(e)
     }
 }
 async function setPveQemuStatus(node, vmId, action) {
     try {
-        return apiBack(await axios.post(`/api/pve/qemu-status/${node}/${vmId}`, {action}, token.config))
+        return apiBack(await axios.post(`/api/pve/qemu-status/${node}/${vmId}`, {action}))
     } catch (e) {
         return apiError(e)
     }
