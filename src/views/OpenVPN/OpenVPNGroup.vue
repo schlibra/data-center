@@ -1,9 +1,9 @@
 <script setup>
 import { createOpenVPNGroup, deleteOpenVPNGroup, getOpenVPNGroupList, getUserInfo, updateOpenVPNGroup } from '@/api/index.js'
 import { useOpenVPNGroupStore, useUserStore } from '@/stores/index.js'
-import { NButton, NFlex, useDialog, useLoadingBar, useMessage } from 'naive-ui'
-import {h, onMounted, onUnmounted, ref} from 'vue'
-import {event} from "@/utils/event.js";
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -18,62 +18,46 @@ const groupId = ref('')
 const groupName = ref('')
 const groupRule = ref([])
 
-const columns = [
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 50,
+    sortable: false,
   },
   {
     title: 'IP组名称',
     key: 'group_name',
     width: 100,
+    sortable: false,
   },
   {
     title: '引用次数',
     key: 'ref_count',
     width: 100,
+    sortable: false,
   },
   {
     title: 'IP规则',
     key: 'group_value',
     width: 250,
-    render(row) {
-      return row.group_value
-        .map((item) => {
-          return item.ip
-        })
-        .join(', ')
-    },
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 200,
-    render(row) {
-      return h(NFlex, {}, [
-        h(
-          NButton,
-          {
-            type: 'primary',
-            size: 'large',
-            onClick() {
-              openUpdateModal(row)
-            },
-          },
-          '编辑',
-        ),
-        h(NButton, {
-          type: 'error',
-          size: 'large',
-          onClick() {
-            deleteGroup(row)
-          }
-        }, '删除'),
-      ])
-    },
+    sortable: false,
   },
 ]
+
+function groupIPs(row) {
+  return (row.group_value || [])
+    .map((item) => {
+      return item.ip
+    })
+    .join(', ')
+}
 
 const dialogError = (content) => {
   dialog.error({
@@ -185,39 +169,96 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">OpenVPN IP组管理</n-h1>
-    </template>
-    <n-flex>
-      <n-button size="large" type="primary" @click="openCreateModal()">创建IP组</n-button>
-      <n-data-table :data="openVPNGroup.groups" :columns="columns"></n-data-table>
-    </n-flex>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card prefix="bar" style="max-width: 400px">
-      <template #header>
-        <n-h1>{{ createGroup ? '创建' : '编辑' }}IP组</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createGroup">
-          <n-input :value="groupId" disabled readonly></n-input>
-        </n-form-item>
-        <n-form-item label="IP组名称">
-          <n-input v-model:value="groupName"></n-input>
-        </n-form-item>
-        <n-form-item label="IP规则">
-          <n-dynamic-input v-model:value="groupRule"></n-dynamic-input>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" @click="showModal = false">取消</n-button>
-          <n-button size="large" type="primary" @click="submitModal()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">OpenVPN IP组管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn size="large" color="primary" @click="openCreateModal()">创建IP组</v-btn>
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="openVPNGroup.groups"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.group_value="{ item }">
+          {{ groupIPs(item) }}
+        </template>
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="error" @click="deleteGroup(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="440">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createGroup ? '创建' : '编辑' }}IP组</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createGroup"
+            :model-value="groupId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            disabled
+            readonly
+          />
+          <v-text-field
+            v-model="groupName"
+            label="IP组名称"
+            variant="outlined"
+            density="comfortable"
+          />
+          <div>
+            <div class="form-label">IP规则</div>
+            <div class="d-flex flex-column ga-2">
+              <div v-for="(item, index) in groupRule" :key="index" class="d-flex ga-2 align-center">
+                <v-text-field
+                  v-model="groupRule[index]"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                />
+                <v-btn
+                  icon="mdi-delete-outline"
+                  variant="text"
+                  color="error"
+                  size="small"
+                  @click="groupRule.splice(index, 1)"
+                />
+              </div>
+              <div>
+                <v-btn
+                  variant="tonal"
+                  color="primary"
+                  prepend-icon="mdi-plus"
+                  @click="groupRule.push('')"
+                >
+                  添加
+                </v-btn>
+              </div>
+            </div>
+          </div>
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn size="large" variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn size="large" color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
-<style scoped></style>
+<style scoped>
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
+</style>

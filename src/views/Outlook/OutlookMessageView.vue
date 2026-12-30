@@ -1,23 +1,23 @@
 <script setup>
-import {getUserInfo, listOutlookDomain, listOutlookList, listOutlookMessage} from "@/api/index.js";
-import router from "@/router/index.js";
-import {computed, onMounted, onUnmounted, ref} from "vue";
-import {event} from "@/utils/event.js";
-import {useOutlookDomainStore, useOutlookListStore, useOutlookMessageStore, useUserStore} from "@/stores/index.js";
-import {useDialog, useLoadingBar} from "naive-ui";
+import { getUserInfo, listOutlookDomain, listOutlookList, listOutlookMessage } from '@/api/index.js'
+import router from '@/router/index.js'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { event } from '@/utils/event.js'
+import { useOutlookDomainStore, useOutlookListStore, useOutlookMessageStore, useUserStore } from '@/stores/index.js'
+import { useDialog, useLoadingBar } from '@/utils/feedback.js'
 
 const dialog = useDialog()
 const loadingBar = useLoadingBar()
 
 const outlookDomainSelectOptions = computed(() => outlookDomain.domain.map(item => {
   return {
-    label: item.name,
+    title: item.name,
     value: item.id
   }
 }))
 const outlookListSelectOptions = computed(() => outlookList.mail.map(item => {
   return {
-    label: item.email,
+    title: item.email,
     value: item.id
   }
 }))
@@ -50,6 +50,10 @@ function openMessage(item) {
   mailFromName.value = item.from.emailAddress.name
   mailDate.value = item.sentDateTime
   showModal.value = true
+}
+
+function previewText(item) {
+  return (item.preview || '').substr(1, 100)
 }
 
 async function loadUserInfo() {
@@ -109,7 +113,6 @@ async function loadOutlookList() {
 async function loadOutlookMessage() {
   if (outlookMessage.mailRecord === '') {
     outlookMessage.mailRecord = outlookList.mail[0].id
-    console.log(outlookList.mail[0])
   }
   const [status, data] = await listOutlookMessage(outlookList.domainId, outlookMessage.mailRecord)
   if (!status) {
@@ -132,7 +135,7 @@ async function loadDataList() {
 }
 
 function injectStyle(html) {
-  return html.replace("<head>", `<head><style>html, body {background-color: #cecece !important;}</style>`)
+  return html.replace('<head>', `<head><style>html, body {background-color: #cecece !important;}</style>`)
 }
 
 onMounted(() => {
@@ -145,45 +148,101 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">Outlook 邮件管理</n-h1>
-    </template>
-    <n-form>
-      <n-form-item label="域名">
-        <n-select @update:value="loadDataList()" v-model:value="outlookList.domainId" :options="outlookDomainSelectOptions" style="max-width: 300px"></n-select>
-      </n-form-item>
-      <n-form-item label="邮箱">
-        <n-select @update:value="loadDataList()" v-model:value="outlookMessage.mailRecord" :options="outlookListSelectOptions" style="max-width: 300px"></n-select>
-      </n-form-item>
-    </n-form>
-    <n-list hoverable clickable bordered>
-      <n-list-item v-for="item in outlookMessage.message" :key="item.id" @click="openMessage(item)">
-<!--        <n-text>{{JSON.stringify(item)}}</n-text>-->
-        <n-thing :title="item.subject" :title-extra="item.sentDateTime" :description="item.preview.substr(1, 100)"></n-thing>
-      </n-list-item>
-    </n-list>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card style="max-width: 82vw">
-      <template #header>
-        <n-h1>邮件详情</n-h1>
-      </template>
-      <n-descriptions>
-        <n-descriptions-item label="主题"><n-text>{{mailSubject}}</n-text></n-descriptions-item>
-        <n-descriptions-item label="发件人"><n-text>{{mailFromName}}（{{mailFromAddr}}）</n-text></n-descriptions-item>
-        <n-descriptions-item label="时间"><n-text>{{mailDate}}</n-text></n-descriptions-item>
-      </n-descriptions>
-      <iframe style="width: 80vw; height: calc(100vh - 300px);border: none;" :srcdoc="mailHtml" sandbox="allow-same-origin allow-scripts"></iframe>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" type="primary" @click="showModal = false">关闭</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">Outlook 邮件管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-select
+          v-model="outlookList.domainId"
+          :items="outlookDomainSelectOptions"
+          label="域名"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 300px"
+          @update:model-value="loadDataList()"
+        />
+        <v-select
+          v-model="outlookMessage.mailRecord"
+          :items="outlookListSelectOptions"
+          label="邮箱"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 300px"
+          @update:model-value="loadDataList()"
+        />
+      </div>
+      <v-list bordered class="mail-list">
+        <template v-for="(item, index) in outlookMessage.message" :key="item.id">
+          <v-list-item class="py-3" @click="openMessage(item)">
+            <template #title>
+              <div class="d-flex justify-space-between align-center ga-3">
+                <span class="text-truncate">{{ item.subject }}</span>
+                <span class="mail-date">{{ item.sentDateTime }}</span>
+              </div>
+            </template>
+            <template #subtitle>
+              <span class="mail-desc">{{ previewText(item) }}</span>
+            </template>
+          </v-list-item>
+          <v-divider v-if="index < outlookMessage.message.length - 1" />
+        </template>
+      </v-list>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="82vw">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">邮件详情</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-1 mb-3">
+          <div><span class="detail-label">主题：</span>{{ mailSubject }}</div>
+          <div><span class="detail-label">发件人：</span>{{ mailFromName }}（{{ mailFromAddr }}）</div>
+          <div><span class="detail-label">时间：</span>{{ mailDate }}</div>
+        </div>
+        <iframe class="mail-frame" :srcdoc="mailHtml" sandbox="allow-same-origin allow-scripts"></iframe>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end">
+        <v-btn size="large" color="primary" variant="flat" @click="showModal = false">关闭</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>
+.mail-list {
+  max-height: calc(100vh - 320px);
+  overflow-y: auto;
+}
 
+.mail-date {
+  font-size: 0.8rem;
+  opacity: 0.65;
+  flex: none;
+}
+
+.mail-desc {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
+
+.detail-label {
+  opacity: 0.7;
+}
+
+.mail-frame {
+  width: 80vw;
+  height: calc(100vh - 300px);
+  border: none;
+  display: block;
+}
 </style>

@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { useDialog, useMessage } from 'naive-ui'
+import { useDialog, useMessage } from '@/utils/feedback.js'
 import { encrypt } from '@/utils'
 import router from '@/router'
 import { registerKey, registerUser } from '@/api'
@@ -29,7 +29,7 @@ const doRegister = async () => {
       content: '两次密码不一致',
       positiveText: '确定',
       onPositiveClick() {
-        usernameRef.value.focus()
+        usernameRef.value?.focus()
       },
     })
   }
@@ -41,7 +41,7 @@ const doRegister = async () => {
       content: data,
       positiveText: '确定',
       onPositiveClick() {
-        usernameRef.value.focus()
+        usernameRef.value?.focus()
       },
     })
   }
@@ -53,7 +53,7 @@ const doRegister = async () => {
       content: data,
       positiveText: '确定',
       onPositiveClick() {
-        usernameRef.value.focus()
+        usernameRef.value?.focus()
       },
     })
   }
@@ -65,7 +65,7 @@ const doRegister = async () => {
       content: data,
       positiveText: '确定',
       onPositiveClick() {
-        usernameRef.value.focus()
+        usernameRef.value?.focus()
       },
     })
   }
@@ -80,53 +80,60 @@ function goLogin() {
 </script>
 
 <template>
-  <n-spin :show="loading">
-    <n-card size="large" style="min-width: 350px; max-width: 400px; margin-top: 10%">
-      <template #header>
-        <n-h1 prefix="bar" type="info">注册账号</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="用户名">
-          <n-input
-            v-model:value="username"
+  <div class="d-flex justify-center">
+    <v-card class="register-card" rounded="lg" elevation="4" max-width="400" width="100%" :loading="loading">
+      <v-card-title class="page-title">注册账号</v-card-title>
+      <v-card-text class="pt-5">
+        <div class="d-flex flex-column ga-4">
+          <v-text-field
+            v-model="username"
             ref="usernameRef"
-            @keydown.enter="passwordRef.focus()"
-          ></n-input>
-        </n-form-item>
-        <n-form-item label="密码">
-          <n-input
+            label="用户名"
+            variant="outlined"
+            density="comfortable"
+            autocomplete="username"
+            @keydown.enter="passwordRef?.focus()"
+          />
+          <v-password-input
+            v-model="password"
             ref="passwordRef"
+            label="密码"
             type="password"
-            show-password-on="click"
-            v-model:value="password"
-            @keydown.enter="confirmPasswordRef.focus()"
-          ></n-input>
-        </n-form-item>
-        <n-form-item label="确认密码">
-          <n-input
+            variant="outlined"
+            density="comfortable"
+            autocomplete="new-password"
+            @keydown.enter="confirmPasswordRef?.focus()"
+          />
+          <v-password-input
+            v-model="confirmPassword"
             ref="confirmPasswordRef"
+            label="确认密码"
             type="password"
-            show-password-on="click"
-            v-model:value="confirmPassword"
-            @keydown.enter="nicknameRef.focus()"
-          ></n-input>
-        </n-form-item>
-        <n-form-item label="昵称">
-          <n-input
+            variant="outlined"
+            density="comfortable"
+            autocomplete="new-password"
+            @keydown.enter="nicknameRef?.focus()"
+          />
+          <v-text-field
+            v-model="nickname"
             ref="nicknameRef"
-            v-model:value="nickname"
+            label="昵称"
+            variant="outlined"
+            density="comfortable"
             @keydown.enter="doRegister()"
-          ></n-input>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex align="baseline">
-          <n-button @click="doRegister()" size="large" type="primary">注册</n-button>
-          <n-button type="info" size="large" @click="goLogin()">去登录</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-spin>
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="px-4 pb-6 ga-3">
+        <v-btn color="primary" size="large" :loading="loading" @click="doRegister()">注册</v-btn>
+        <v-btn color="info" size="large" variant="tonal" @click="goLogin()">去登录</v-btn>
+      </v-card-actions>
+    </v-card>
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.register-card {
+  margin-top: 10%;
+}
+</style>

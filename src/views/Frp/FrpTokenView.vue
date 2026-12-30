@@ -1,6 +1,6 @@
 <script setup>
-import {h, onMounted, onUnmounted, ref} from 'vue'
-import { NButton, NFlex, NSwitch, useDialog, useLoadingBar, useMessage } from 'naive-ui'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
 import router from '@/router'
 import {
   createFrpToken,
@@ -11,7 +11,7 @@ import {
   getUserInfo, getFrpInfo,
 } from '@/api'
 import { useFrpTokenStore, useFrpConfigStore, useUserStore } from '@/stores'
-import {event} from "@/utils/event.js";
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -27,110 +27,50 @@ const createTokenName = ref('')
 const createTokenValue = ref('')
 let tokenRow = {}
 
-const columns = [
+const enableFilter = ref('')
+const enableOptions = [
+  { title: '全部', value: '' },
+  { title: '启用', value: '1' },
+  { title: '禁用', value: '0' },
+]
+
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 60,
-    sorter(rowA, rowB) {
-      return rowA.id - rowB.id
-    },
+    sort: (rowA, rowB) => rowA.id - rowB.id,
   },
   {
     title: '名称',
     key: 'name',
     width: 100,
-    ellipsis: {
-      tooltip: true
-    }
   },
   {
     title: 'Token',
     key: 'token',
     width: 200,
-    ellipsis: {
-      tooltip: true
-    }
   },
   {
     title: '启用',
     key: 'enable',
-    filterOptions: [
-      {
-        label: '启用',
-        value: "1"
-      },
-      {
-        label: '禁用',
-        value: "0"
-      }
-    ],
-    filter(value, row) {
-      return ((row.enable + "") === value)
-    },
-    sorter(rowA, rowB) {
-      return rowA.enable - rowB.enable;
-    },
     width: 120,
-    render(row) {
-      return h(NSwitch, {
-        value: row.enable === 1,
-        onUpdateValue(value) {
-          changeEnable(row, value)
-        },
-      })
-    },
+    sort: (rowA, rowB) => rowA.enable - rowB.enable,
   },
   {
     title: '操作',
     key: 'action',
     width: 400,
-    render(row) {
-      return h(NFlex, {}, [
-        h(
-          NButton,
-          {
-            type: 'primary',
-            onClick() {
-              openUpdateModal(row)
-            },
-          },
-          '编辑',
-        ),
-        h(
-          NButton,
-          {
-            type: 'warning',
-            onClick() {
-              generateToken(row)
-            },
-          },
-          '生成Token',
-        ),
-        h(
-          NButton,
-          {
-            type: 'info',
-            onClick() {
-              goConfig(row)
-            },
-          },
-          '生成配置',
-        ),
-        h(
-          NButton,
-          {
-            type: 'error',
-            onClick() {
-              deleteToken(row)
-            },
-          },
-          '删除',
-        ),
-      ])
-    },
+    sortable: false,
   },
 ]
+
+const filteredTokens = computed(() =>
+  frpToken.tokens.filter(
+    (row) => enableFilter.value === '' || String(row.enable) === enableFilter.value
+  )
+)
+
 const goConfig = (row) => {
   frpConfig.setAuth(row.name, row.token)
   router.push('/frp/config')
@@ -291,39 +231,100 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">Frp Token管理</n-h1>
-    </template>
-    <n-flex>
-      <n-button type="primary" size="large" @click="openCreateModal()">创建Token</n-button>
-      <n-data-table :data="frpToken.tokens" :columns="columns"></n-data-table>
-    </n-flex>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card size="large" style="max-width: 400px">
-      <template #header>
-        <n-h1>{{ createToken ? '创建' : '编辑' }}Token</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createToken">
-          <n-input :value="createTokenId" disabled readonly></n-input>
-        </n-form-item>
-        <n-form-item label="名称">
-          <n-input v-model:value="createTokenName" @keydown.enter="submitModal()"></n-input>
-        </n-form-item>
-        <n-form-item label="Token" v-if="!createToken">
-          <n-input :value="createTokenValue" disabled readonly></n-input>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button @click="showModal = false">取消</n-button>
-          <n-button type="primary" @click="submitModal()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">Frp Token管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn color="primary" size="large" @click="openCreateModal()">创建Token</v-btn>
+        <v-spacer />
+        <v-select
+          v-model="enableFilter"
+          :items="enableOptions"
+          label="状态"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 160px"
+        />
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="filteredTokens"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.name="{ item }">
+          <span class="d-inline-block text-truncate" style="max-width: 180px">{{ item.name }}</span>
+        </template>
+        <template #item.token="{ item }">
+          <span class="d-inline-block text-truncate" style="max-width: 260px">{{ item.token }}</span>
+        </template>
+        <template #item.enable="{ item }">
+          <v-switch
+            :model-value="item.enable === 1"
+            color="primary"
+            density="compact"
+            hide-details
+            @update:model-value="(value) => changeEnable(item, value)"
+          />
+        </template>
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="warning" @click="generateToken(item)">生成Token</v-btn>
+            <v-btn size="small" color="info" @click="goConfig(item)">生成配置</v-btn>
+            <v-btn size="small" color="error" @click="deleteToken(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="420">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createToken ? '创建' : '编辑' }}Token</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createToken"
+            :model-value="createTokenId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            disabled
+            readonly
+          />
+          <v-text-field
+            v-model="createTokenName"
+            label="名称"
+            variant="outlined"
+            density="comfortable"
+            @keydown.enter="submitModal()"
+          />
+          <v-text-field
+            v-if="!createToken"
+            :model-value="createTokenValue"
+            label="Token"
+            variant="outlined"
+            density="comfortable"
+            disabled
+            readonly
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
-<style scoped></style>
+<style scoped>
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
+</style>

@@ -1,7 +1,7 @@
 <script setup>
-import { NButton, NFlex, useDialog, useLoadingBar, useMessage } from 'naive-ui'
-import { useAdminGroupStore, useAdminPermissionStore, useUserStore } from '@/stores/index.js'
-import {computed, h, onMounted, onUnmounted, ref} from 'vue'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import { useAdminPermissionStore, useUserStore } from '@/stores/index.js'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   createAdminPermission,
   deleteAdminPermission,
@@ -9,7 +9,7 @@ import {
   getUserInfo,
   updateAdminPermission,
 } from '@/api/index.js'
-import {event} from "@/utils/event.js";
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -28,87 +28,13 @@ const permissionGroup = ref('')
 const groupSelectOption = computed(() =>
   adminPermission.permissions.map((item) => {
     return {
-      label: `${item.name} (${item.key})`,
+      title: `${item.name} (${item.key})`,
       value: item.id,
     }
   }),
 )
 const permissionTree = computed(() =>
-  adminPermission.permissions.map((item) => {
-    return {
-      label: `${item.name} (${item.key})`,
-      key: item.id,
-      suffix() {
-        return h(NFlex, {}, [
-          h(
-            NButton,
-            {
-              type: 'info',
-              size: 'tiny',
-              onClick() {
-                openCreateSubModal(item)
-              }
-            },
-            '添加'
-          ),
-          h(
-            NButton,
-            {
-              type: 'primary',
-              size: 'tiny',
-              onClick() {
-                openUpdateModal(item)
-              },
-            },
-            '编辑',
-          ),
-          h(
-            NButton,
-            {
-              type: 'error',
-              size: 'tiny',
-              onClick() {
-                deletePermission(item)
-              },
-            },
-            '删除',
-          ),
-        ])
-      },
-      children: item.children.map((item) => {
-        return {
-          label: `${item.name} (${item.key})`,
-          key: item.id,
-          suffix() {
-            return h(NFlex, {}, [
-              h(
-                NButton,
-                {
-                  type: 'primary',
-                  size: 'tiny',
-                  onClick() {
-                    openUpdateModal(item)
-                  },
-                },
-                '编辑',
-              ),
-              h(
-                NButton,
-                {
-                  type: 'error',
-                  size: 'tiny',
-                  onClick() {
-                    deletePermission(item)
-                  },
-                },
-                '删除',
-              ),
-            ])
-          },
-        }
-      }),
-    }
-  }).sort((a, b) => a.key - b.key),
+  [...adminPermission.permissions].sort((a, b) => a.id - b.id)
 )
 
 const dialogError = (content) => {
@@ -239,51 +165,94 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">管理员 权限管理</n-h1>
-    </template>
-    <n-space vertical>
-      <n-button @click="openCreateModal()" size="large" type="primary">创建权限</n-button>
-      <n-tree
-        style="max-width: 600px"
-        default-expand-all
-        :data="permissionTree"
-        block-line
-        show-line
-      ></n-tree>
-    </n-space>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card size="large" style="max-width: 400px">
-      <template #header>
-        <n-h1 prefix="bar">{{ createPermission ? '创建' : '编辑' }}权限</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createPermission">
-          <n-input :value="permissionId" readonly disabled></n-input>
-        </n-form-item>
-        <n-form-item label="Key">
-          <n-input v-model:value="permissionKey"></n-input>
-        </n-form-item>
-        <n-form-item label="权限名称">
-          <n-input v-model:value="permissionName" @keydown.enter="submitModal()"></n-input>
-        </n-form-item>
-        <n-form-item label="是否为分组">
-          <n-switch v-model:value="isGroup"></n-switch>
-        </n-form-item>
-        <n-form-item label="分组" v-if="!isGroup">
-          <n-select v-model:value="permissionGroup" :options="groupSelectOption"></n-select>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" @click="showModal = false">取消</n-button>
-          <n-button size="large" type="primary" @click="submitModal()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">管理员 权限管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn @click="openCreateModal()" size="large" color="primary">创建权限</v-btn>
+      </div>
+      <div class="permission-list">
+        <v-card
+          v-for="group in permissionTree"
+          :key="group.id"
+          variant="outlined"
+          rounded="lg"
+          class="mb-2"
+        >
+          <div class="d-flex align-center ga-2 pa-2 pl-3">
+            <div class="flex-grow-1 font-weight-medium">{{ group.name }} ({{ group.key }})</div>
+            <v-btn size="x-small" color="info" @click="openCreateSubModal(group)">添加</v-btn>
+            <v-btn size="x-small" color="primary" @click="openUpdateModal(group)">编辑</v-btn>
+            <v-btn size="x-small" color="error" @click="deletePermission(group)">删除</v-btn>
+          </div>
+          <template v-if="group.children && group.children.length">
+            <v-divider />
+            <div
+              v-for="child in group.children"
+              :key="child.id"
+              class="d-flex align-center ga-2 pa-2 pl-10"
+            >
+              <div class="flex-grow-1">{{ child.name }} ({{ child.key }})</div>
+              <v-btn size="x-small" color="primary" @click="openUpdateModal(child)">编辑</v-btn>
+              <v-btn size="x-small" color="error" @click="deletePermission(child)">删除</v-btn>
+            </div>
+          </template>
+        </v-card>
+      </div>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="440">
+    <v-card rounded="lg">
+      <v-card-title class="page-title">{{ createPermission ? '创建' : '编辑' }}权限</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createPermission"
+            :model-value="permissionId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            readonly
+            disabled
+          />
+          <v-text-field
+            v-model="permissionKey"
+            label="Key"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-text-field
+            v-model="permissionName"
+            label="权限名称"
+            variant="outlined"
+            density="comfortable"
+            @keydown.enter="submitModal()"
+          />
+          <div class="d-flex align-center ga-3">
+            <span>是否为分组</span>
+            <v-switch v-model="isGroup" color="primary" hide-details density="compact" />
+          </div>
+          <v-select
+            v-if="!isGroup"
+            v-model="permissionGroup"
+            :items="groupSelectOption"
+            label="分组"
+            variant="outlined"
+            density="comfortable"
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn size="large" variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn size="large" color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
-<style scoped></style>
+<style scoped>
+.permission-list {
+  max-width: 720px;
+}
+</style>

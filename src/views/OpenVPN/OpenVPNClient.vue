@@ -1,9 +1,9 @@
 <script setup>
 import { getUserInfo, getOpenVPNClientList, kickOpenVPNClient } from '@/api/index.js'
-import { NButton, useDialog, useLoadingBar, useMessage } from 'naive-ui'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
 import { useOpenVPNClientStore, useUserStore } from '@/stores/index.js'
-import {h, onMounted, onUnmounted} from 'vue'
-import {event} from "@/utils/event.js";
+import { onMounted, onUnmounted } from 'vue'
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -12,46 +12,44 @@ const loadingBar = useLoadingBar()
 const user = useUserStore()
 const openVPNClient = useOpenVPNClientStore()
 
-const columns = [
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 50,
+    sortable: false,
   },
   {
     title: '用户名',
     key: 'username',
     width: 100,
+    sortable: false,
   },
   {
     title: 'IP地址',
     key: 'ip_addr',
     width: 150,
+    sortable: false,
   },
   {
     title: '认证时间',
     key: 'auth_time',
     width: 200,
-    render(row) {
-      const date = new Date(row.auth_time * 1000)
-      return date.toLocaleString()
-    }
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 150,
-    render(row) {
-      return h(NButton, {
-        type: 'error',
-        size: 'large',
-        onClick() {
-          kickClient(row)
-        }
-      }, '踢出客户端')
-    },
+    sortable: false,
   },
 ]
+
+function formatTime(ts) {
+  if (!ts) return '-'
+  const date = new Date(ts * 1000)
+  return date.toLocaleString()
+}
 
 const dialogError = (content) => {
   dialog.error({
@@ -114,12 +112,23 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">OpenVPN 客户端管理</n-h1>
-    </template>
-    <n-data-table :data="openVPNClient.clients" :columns="columns"></n-data-table>
-  </n-card>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">OpenVPN 客户端管理</v-card-title>
+    <v-card-text class="pt-4">
+      <v-data-table
+        :headers="headers"
+        :items="openVPNClient.clients"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.auth_time="{ item }">
+          {{ formatTime(item.auth_time) }}
+        </template>
+        <template #item.action="{ item }">
+          <v-btn size="small" color="error" @click="kickClient(item)">踢出客户端</v-btn>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
 </template>
-
-<style scoped></style>

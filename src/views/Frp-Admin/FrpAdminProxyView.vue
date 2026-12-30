@@ -1,10 +1,10 @@
 <script setup>
-import {computed, h, onMounted, onUnmounted} from 'vue'
-import {NTag, useDialog, useLoadingBar, useMessage} from 'naive-ui'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
 import { calcSize } from '@/utils'
-import {clearOfflineProxyFrpAdmin, getFrpAdminProxyList, getFrpProxyList, getUserInfo} from '@/api'
+import { clearOfflineProxyFrpAdmin, getFrpAdminProxyList, getUserInfo } from '@/api'
 import { useFrpProxyStore, useUserStore } from '@/stores'
-import {event} from "@/utils/event.js";
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -12,167 +12,137 @@ const loadingBar = useLoadingBar()
 const user = useUserStore()
 const frpProxy = useFrpProxyStore()
 
-const columns = computed(() => [
+const phaseFilter = ref('')
+const tokenFilter = ref('')
+const typeFilter = ref('')
+
+const phaseOptions = [
+  { title: '全部', value: '' },
+  { title: '在线', value: 'online' },
+  { title: '离线', value: 'offline' },
+]
+
+const tokenOptions = computed(() => {
+  const list = {}
+  frpProxy.proxy.forEach((item) => {
+    list[item.user] = item.user
+  })
+  return [
+    { title: '全部', value: '' },
+    ...Object.keys(list).map((key) => ({ title: key, value: key })),
+  ]
+})
+
+const typeOptions = computed(() => {
+  const list = {}
+  frpProxy.proxy.forEach((item) => {
+    if (item.spec?.type) list[item.spec.type] = item.spec.type
+  })
+  return [
+    { title: '全部', value: '' },
+    ...Object.keys(list).map((key) => ({ title: key, value: key })),
+  ]
+})
+
+const filteredProxy = computed(() =>
+  frpProxy.proxy.filter((row) => {
+    if (phaseFilter.value !== '' && row.status?.phase !== phaseFilter.value) return false
+    if (tokenFilter.value !== '' && row.user !== tokenFilter.value) return false
+    if (typeFilter.value !== '' && row.spec?.type !== typeFilter.value) return false
+    return true
+  })
+)
+
+const headers = [
   {
     title: '状态',
     key: 'status.phase',
     width: 100,
-    render(row) {
-      const _status = row.status.phase
-      return h(
-        NTag,
-        {
-          type: _status === 'online' ? 'success' : _status === 'offline' ? 'default' : 'warning',
-          round: true,
-        },
-        _status === 'online' ? '在线' : _status === 'offline' ? '离线' : '未知',
-      )
-    },
-    filterOptions: [
-      {
-        label: '在线',
-        value: 'online'
-      },
-      {
-        label: '离线',
-        value: 'offline'
-      }
-    ],
-    filter(value, row) {
-      return row.status.phase === value
-    }
+    sortable: false,
   },
   {
     title: '名称',
     key: 'name',
     width: 200,
-    render(row) {
-      let full_name = row.name
-      const user = row.user
-      full_name = full_name.replace(`${user}.`, '')
-      return h('span', {}, full_name)
-    },
+    sortable: false,
   },
   {
     title: '远程端口',
     key: 'remotePort',
     width: 100,
-    render(row) {
-      const type = row.spec.type
-      const port = row.spec[type].remotePort
-      return h('spane', {}, port)
+    sort: (rowA, rowB) => {
+      const portA = rowA.spec?.[rowA.spec?.type]?.remotePort ?? 0
+      const portB = rowB.spec?.[rowB.spec?.type]?.remotePort ?? 0
+      return portA - portB
     },
-    sorter(rowA, rowB) {
-      return rowA.spec[rowB.spec.type].remotePort - rowB.spec[rowB.spec.type].remotePort
-    }
   },
   {
     title: 'Token',
     key: 'user',
     width: 100,
-    filterOptions: function() {
-      let list = {}
-      frpProxy.proxy.forEach(item => {
-        list[item.user] = item.user
-      })
-      let options = []
-      for (let key in list) {
-        options.push({
-          label: key,
-          value: key,
-        })
-      }
-      return options
-    }(),
-    filter(value, row) {
-      return row.user === value
-    }
+    sortable: false,
   },
   {
     title: '类型',
     key: 'spec.type',
     width: 80,
-    render(row) {
-      return h(
-        NTag,
-        {
-          type: row.spec.type === 'tcp' ? 'success' : row.spec.type === 'udp' ? 'info' : 'default',
-          round: true,
-        },
-        row.spec.type,
-      )
-    },
-    filterOptions: function() {
-      let list = {}
-      frpProxy.proxy.forEach(item => {
-        list[item.spec.type] = item.spec.type
-      })
-      let options = []
-      for (let key in list) {
-        options.push({
-          label: key,
-          value: key,
-        })
-      }
-      return options
-    }(),
-    filter(value, row) {
-      return row.spec.type === value
-    }
+    sortable: false,
   },
   {
     title: '今日入站流量',
     key: 'status.todayTrafficIn',
     width: 130,
-    render(row) {
-      return h('span', {}, calcSize(row.status.todayTrafficIn))
-    },
-    sorter(rowA, rowB) {
-      return rowA.status.todayTrafficIn - rowB.status.todayTrafficIn
-    }
+    sort: (rowA, rowB) => (rowA.status?.todayTrafficIn ?? 0) - (rowB.status?.todayTrafficIn ?? 0),
   },
   {
     title: '今日出站流量',
     key: 'status.todayTrafficOut',
     width: 130,
-    render(row) {
-      return h('span', {}, calcSize(row.status.todayTrafficOut))
-    },
-    sorter(rowA, rowB) {
-      return rowA.status.todayTrafficOut - rowB.status.todayTrafficOut
-    }
+    sort: (rowA, rowB) => (rowA.status?.todayTrafficOut ?? 0) - (rowB.status?.todayTrafficOut ?? 0),
   },
   {
     title: '当前连接数量',
     key: 'status.curConns',
     width: 110,
+    sortable: false,
   },
   {
     title: '上次连接时间',
     key: 'status.lastStartAt',
     width: 200,
-    render(row) {
-      const time = new Date()
-      time.setTime(row.status.lastStartAt * 1000)
-      return h('span', {}, time.toLocaleString())
-    },
+    sortable: false,
   },
   {
     title: '上次断开时间',
     key: 'status.lastCloseAt',
     width: 200,
-    render(row) {
-      const _t = row.status.lastCloseAt
-      if (_t) {
-        const time = new Date()
-        time.setTime(_t * 1000)
-        return h('span', {}, time.toLocaleString())
-      } else {
-        return h('span', {}, '-')
-      }
-    },
+    sortable: false,
   },
-])
+]
+
+function statusColor(phase) {
+  return phase === 'online' ? 'success' : phase === 'offline' ? 'grey' : 'warning'
+}
+function statusText(phase) {
+  return phase === 'online' ? '在线' : phase === 'offline' ? '离线' : '未知'
+}
+function typeColor(type) {
+  return type === 'tcp' ? 'success' : type === 'udp' ? 'info' : 'grey'
+}
+function displayName(row) {
+  return row.name.replace(`${row.user}.`, '')
+}
+function remotePort(row) {
+  const type = row.spec?.type
+  return row.spec?.[type]?.remotePort
+}
+function formatTime(ts) {
+  if (!ts) return '-'
+  const time = new Date()
+  time.setTime(ts * 1000)
+  return time.toLocaleString()
+}
+
 const dialogError = (content) => {
   dialog.error({
     title: '数据获取失败',
@@ -196,7 +166,7 @@ function clearOffline() {
           positiveText: '确定',
         })
       } else {
-        message.success("清理成功")
+        message.success('清理成功')
       }
       await loadDataList()
     }
@@ -234,15 +204,81 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">Frp 映射管理（管理员）</n-h1>
-    </template>
-    <n-flex>
-      <n-button size="large" type="warning" @click="clearOffline">清理离线</n-button>
-      <n-data-table :data="frpProxy.proxy" :columns="columns"></n-data-table>
-    </n-flex>
-  </n-card>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">Frp 映射管理（管理员）</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn size="large" color="warning" @click="clearOffline">清理离线</v-btn>
+        <v-spacer />
+        <v-select
+          v-model="phaseFilter"
+          :items="phaseOptions"
+          label="状态"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 150px"
+        />
+        <v-select
+          v-model="tokenFilter"
+          :items="tokenOptions"
+          label="Token"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 190px"
+        />
+        <v-select
+          v-model="typeFilter"
+          :items="typeOptions"
+          label="类型"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 130px"
+        />
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="filteredProxy"
+        item-value="name"
+        density="compact"
+        hover
+      >
+        <template #item.status.phase="{ item }">
+          <v-chip
+            size="small"
+            rounded="pill"
+            variant="tonal"
+            :color="statusColor(item.status?.phase)"
+          >
+            {{ statusText(item.status?.phase) }}
+          </v-chip>
+        </template>
+        <template #item.name="{ item }">
+          {{ displayName(item) }}
+        </template>
+        <template #item.remotePort="{ item }">
+          {{ remotePort(item) }}
+        </template>
+        <template #item.spec.type="{ item }">
+          <v-chip size="small" rounded="pill" variant="tonal" :color="typeColor(item.spec?.type)">
+            {{ item.spec?.type }}
+          </v-chip>
+        </template>
+        <template #item.status.todayTrafficIn="{ item }">
+          {{ calcSize(item.status?.todayTrafficIn) }}
+        </template>
+        <template #item.status.todayTrafficOut="{ item }">
+          {{ calcSize(item.status?.todayTrafficOut) }}
+        </template>
+        <template #item.status.lastStartAt="{ item }">
+          {{ formatTime(item.status?.lastStartAt) }}
+        </template>
+        <template #item.status.lastCloseAt="{ item }">
+          {{ formatTime(item.status?.lastCloseAt) }}
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
 </template>
-
-<style scoped></style>

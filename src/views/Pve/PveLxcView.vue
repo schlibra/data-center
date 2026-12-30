@@ -7,12 +7,12 @@ import {
   rebootPveLxcStatus, resumePveLxcStatus,
   shutdownPveLxcStatus, startPveLxcStatus,
   stopPveLxcStatus, suspendPveLxcStatus
-} from "@/api/index.js";
-import {onMounted, onUnmounted, h, computed} from "vue";
-import {event} from "@/utils/event.js";
-import {NButton, NFlex, NTag, useDialog, useLoadingBar, useMessage} from "naive-ui";
-import {usePveLxcStore, usePveNodeStore, useUserStore} from "@/stores/index.js";
-import {calcSize} from "@/utils/index.js";
+} from '@/api/index.js'
+import { onMounted, onUnmounted, computed } from 'vue'
+import { event } from '@/utils/event.js'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import { usePveLxcStore, usePveNodeStore, useUserStore } from '@/stores/index.js'
+import { calcSize } from '@/utils/index.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -20,7 +20,7 @@ const loadingBar = useLoadingBar()
 
 const pveNodeSelectOptions = computed(() => pveNode.nodes.map(item => {
   return {
-    label: item.node,
+    title: item.node,
     value: item.node
   }
 }))
@@ -38,102 +38,58 @@ const user = useUserStore()
 const pveNode = usePveNodeStore()
 const pveLxc = usePveLxcStore()
 
-const columns = [
+const headers = [
   {
     title: '容器ID',
     key: 'vmid',
     width: 80,
+    sortable: false,
   },
   {
     title: '容器名称',
     key: 'name',
-    width: 100
+    width: 100,
+    sortable: false,
   },
   {
     title: '状态',
     key: 'status',
     width: 100,
-    render(row) {
-      return h(NTag, {
-        type: row.status === 'running' ? 'success' : row.status === 'stopped' ? 'error' : 'warning',
-        round: true
-      }, row.status === 'running' ? '运行' : row.status === 'stopped' ? '停止' : row.status)
-    }
+    sortable: false,
   },
   {
     title: '内存',
     key: 'mem',
     width: 150,
-    render(row) {
-      return h('span', {}, `${calcSize(row.mem)} / ${calcSize(row.maxmem)}`)
-    }
+    sortable: false,
   },
   {
     title: '硬盘',
     key: 'disk',
     width: 150,
-    render(row) {
-      return h('span', {}, `${calcSize(row.disk)} / ${calcSize(row.maxdisk)}`)
-    }
+    sortable: false,
   },
   {
     title: 'Swap',
     key: 'swap',
     width: 150,
-    render(row) {
-      return h('span', {}, `${calcSize(row.swap)} / ${calcSize(row.maxswap)}`)
-    }
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 300,
-    render(row) {
-      let child = []
-      if (row.status === 'running') {
-        child.push(h(NButton, {
-          type: 'error',
-          onClick() {
-            actionLxc(row, '关闭', shutdownPveLxcStatus)
-          }
-        }, '关机'))
-        child.push(h(NButton, {
-          type: 'error',
-          onClick() {
-            actionLxc(row, '停止', stopPveLxcStatus)
-          }
-        }, '停止'))
-        child.push(h(NButton, {
-          type: 'warning',
-          onClick() {
-            actionLxc(row, '重启', rebootPveLxcStatus)
-          }
-        }, '重启'))
-        child.push(h(NButton, {
-          type: 'info',
-          onClick() {
-            actionLxc(row, '暂停', suspendPveLxcStatus)
-          }
-        }, '暂停'))
-      }
-      if (row.status === 'stopped') {
-        child.push(h(NButton, {
-          type: 'success',
-          onClick() {
-            actionLxc(row, '启动', startPveLxcStatus)
-          }
-        }, '开机'))
-        child.push(h(NButton, {
-          type: 'info',
-          onClick() {
-            actionLxc(row, '恢复', resumePveLxcStatus)
-          }
-        }, '恢复'))
-      }
-      return h(NFlex, {}, child)
-    }
+    sortable: false,
   }
 ]
+
+function statusColor(status) {
+  return status === 'running' ? 'success' : status === 'stopped' ? 'error' : 'warning'
+}
+function statusText(status) {
+  return status === 'running' ? '运行' : status === 'stopped' ? '停止' : status
+}
+
 function actionLxc(row, actionText, actionFunction) {
   dialog.info({
     title: `${actionText}容器`,
@@ -199,17 +155,56 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">PVE LXC管理</n-h1>
-    </template>
-    <n-flex>
-      <n-select :options="pveNodeSelectOptions" v-model:value="pveLxc.node" @update:value="loadDataList()"></n-select>
-      <n-data-table :columns="columns" :data="pveLxc.lxc"></n-data-table>
-    </n-flex>
-  </n-card>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">PVE LXC管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-select
+          :items="pveNodeSelectOptions"
+          v-model="pveLxc.node"
+          variant="outlined"
+          density="compact"
+          hide-details
+          style="max-width: 200px"
+          @update:model-value="loadDataList()"
+        />
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="pveLxc.lxc"
+        item-value="vmid"
+        density="compact"
+        hover
+      >
+        <template #item.status="{ item }">
+          <v-chip size="small" rounded="pill" variant="tonal" :color="statusColor(item.status)">
+            {{ statusText(item.status) }}
+          </v-chip>
+        </template>
+        <template #item.mem="{ item }">
+          {{ calcSize(item.mem) }} / {{ calcSize(item.maxmem) }}
+        </template>
+        <template #item.disk="{ item }">
+          {{ calcSize(item.disk) }} / {{ calcSize(item.maxdisk) }}
+        </template>
+        <template #item.swap="{ item }">
+          {{ calcSize(item.swap) }} / {{ calcSize(item.maxswap) }}
+        </template>
+        <template #item.action="{ item }">
+          <div class="d-flex flex-wrap ga-2 py-1">
+            <template v-if="item.status === 'running'">
+              <v-btn size="small" color="error" @click="actionLxc(item, '关闭', shutdownPveLxcStatus)">关机</v-btn>
+              <v-btn size="small" color="error" @click="actionLxc(item, '停止', stopPveLxcStatus)">停止</v-btn>
+              <v-btn size="small" color="warning" @click="actionLxc(item, '重启', rebootPveLxcStatus)">重启</v-btn>
+              <v-btn size="small" color="info" @click="actionLxc(item, '暂停', suspendPveLxcStatus)">暂停</v-btn>
+            </template>
+            <template v-if="item.status === 'stopped'">
+              <v-btn size="small" color="success" @click="actionLxc(item, '启动', startPveLxcStatus)">开机</v-btn>
+              <v-btn size="small" color="info" @click="actionLxc(item, '恢复', resumePveLxcStatus)">恢复</v-btn>
+            </template>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
 </template>
-
-<style scoped>
-
-</style>

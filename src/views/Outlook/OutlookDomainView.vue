@@ -1,61 +1,40 @@
 <script setup>
 
-import {h, onMounted, onUnmounted, ref} from "vue";
-import {event} from "@/utils/event.js";
-import {createOutlookDomain, deleteOutlookDomain, getUserInfo, listOutlookDomain, updateOutlookDomain} from "@/api/index.js";
-import {useOutlookDomainStore, useOutlookListStore, useUserStore} from "@/stores/index.js";
-import {NButton, NFlex, NSwitch, useDialog, useLoadingBar, useMessage} from "naive-ui";
-import router from "@/router/index.js";
+import { onMounted, onUnmounted, ref } from 'vue'
+import { event } from '@/utils/event.js'
+import { createOutlookDomain, deleteOutlookDomain, getUserInfo, listOutlookDomain, updateOutlookDomain } from '@/api/index.js'
+import { useOutlookDomainStore, useOutlookListStore, useUserStore } from '@/stores/index.js'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import router from '@/router/index.js'
 
 const dialog = useDialog()
 const message = useMessage()
 const loadingBar = useLoadingBar()
 
-const columns = [
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 70,
-    sorter(rowA, rowB) {
-      return rowA.id - rowB.id;
-    }
+    sort: (rowA, rowB) => rowA.id - rowB.id,
   },
   {
     title: '名称',
     key: 'name',
     width: 100,
+    sortable: false,
   },
   {
     title: '数据表ID',
     key: 'table_id',
     width: 200,
+    sortable: false,
   },
   {
     title: '操作',
     width: 250,
     key: 'action',
-    render(row) {
-      return h(NFlex, {}, [
-          h(NButton, {
-            type: 'primary',
-            onClick() {
-              openUpdateModal(row)
-            }
-          }, '编辑'),
-          h(NButton, {
-            type: 'info',
-            onClick() {
-              goOutlookList(row)
-            }
-          }, '邮箱列表'),
-          h(NButton, {
-            type: 'error',
-            onClick() {
-              deleteDomain(row)
-            }
-          }, '删除'),
-      ])
-    }
+    sortable: false,
   }
 ]
 
@@ -179,41 +158,70 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">Outlook 分组管理</n-h1>
-    </template>
-    <n-flex>
-      <n-button size="large" type="primary" @click="openCreateModal()">创建分组</n-button>
-      <n-data-table :data="outlookDomain.domain" :columns="columns"></n-data-table>
-    </n-flex>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card size="large" style="max-width: 400px">
-      <template #header>
-        <n-h1>{{ createDomain ? '创建分组' : '编辑分组' }}</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createDomain">
-          <n-input :value="domainId" disabled readonly></n-input>
-        </n-form-item>
-        <n-form-item label="名称">
-          <n-input v-model:value="domainName"></n-input>
-          </n-form-item>
-        <n-form-item label="数据表ID">
-          <n-input v-model:value="domainTableId"></n-input>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" @click="showModal = true">取消</n-button>
-          <n-button size="large" type="primary" @click="submitModal">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">Outlook 分组管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn size="large" color="primary" @click="openCreateModal()">创建分组</v-btn>
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="outlookDomain.domain"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="info" @click="goOutlookList(item)">邮箱列表</v-btn>
+            <v-btn size="small" color="error" @click="deleteDomain(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="440">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createDomain ? '创建分组' : '编辑分组' }}</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createDomain"
+            :model-value="domainId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            disabled
+            readonly
+          />
+          <v-text-field
+            v-model="domainName"
+            label="名称"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-text-field
+            v-model="domainTableId"
+            label="数据表ID"
+            variant="outlined"
+            density="comfortable"
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn size="large" variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn size="large" color="primary" variant="flat" @click="submitModal">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>
-
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
 </style>

@@ -1,11 +1,10 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useDialog, useMessage } from 'naive-ui'
+import { useDialog, useMessage } from '@/utils/feedback.js'
 import { encrypt } from '@/utils'
 import router from '@/router'
 import { loginKey, loginUser } from '@/api'
 import { useTokenStore } from '@/stores'
-import logo from '@/assets/logo.svg'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -24,7 +23,7 @@ const dialogError = (msg) => {
     content: msg,
     positiveText: '确定',
     onPositiveClick() {
-      usernameRef.value.focus()
+      usernameRef.value?.focus()
     },
   })
 }
@@ -54,40 +53,46 @@ const doLogin = async () => {
   }
 }
 onMounted(() => {
-  usernameRef.value.focus()
+  usernameRef.value?.focus()
 })
 </script>
 
 <template>
-  <n-card size="large" style="min-width: 350px; max-width: 400px; margin-top: 10%">
-    <template #header>
-      <n-h1 type="info" prefix="bar">登录账号</n-h1>
-    </template>
-    <n-form>
-      <n-form-item label="用户名">
-        <n-input
-          v-model:value="username"
-          ref="usernameRef"
-          @keydown.enter="passwordRef.focus()"
-        ></n-input>
-      </n-form-item>
-      <n-form-item label="密码">
-        <n-input
-          v-model:value="password"
-          show-password-on="click"
-          type="password"
-          ref="passwordRef"
-          @keydown.enter="doLogin()"
-        ></n-input>
-      </n-form-item>
-    </n-form>
-    <template #action>
-      <n-flex justify="center">
-        <n-button size="large" type="primary" @click="doLogin()">登录</n-button>
-        <n-button size="large" type="info" @click="router.push('/register')">去注册</n-button>
-      </n-flex>
-    </template>
-  </n-card>
+  <div class="d-flex justify-center">
+    <v-card class="login-card" rounded="lg" elevation="4" max-width="400" width="100%">
+      <v-card-title class="page-title">登录账号</v-card-title>
+      <v-card-text class="pt-5">
+        <div class="d-flex flex-column ga-4">
+          <v-text-field
+            v-model="username"
+            ref="usernameRef"
+            label="用户名"
+            variant="outlined"
+            density="comfortable"
+            autocomplete="username"
+            @keydown.enter="passwordRef?.focus()"
+          />
+          <v-password-input
+            v-model="password"
+            ref="passwordRef"
+            label="密码"
+            variant="outlined"
+            density="comfortable"
+            autocomplete="current-password"
+            @keydown.enter="doLogin()"
+          />
+        </div>
+      </v-card-text>
+      <v-card-actions class="justify-center pb-6 ga-3">
+        <v-btn color="primary" size="large" :loading="loading" @click="doLogin()">登录</v-btn>
+        <v-btn color="info" size="large" variant="tonal" @click="router.push('/register')">去注册</v-btn>
+      </v-card-actions>
+    </v-card>
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.login-card {
+  margin-top: 10%;
+}
+</style>
