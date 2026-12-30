@@ -8,14 +8,15 @@ import (
 )
 
 var tableList = map[string]repository.Repository{
-	"user":        new(repository.User),
-	"permission":  new(repository.Permission),
-	"group":       new(repository.Group),
-	"frp-rule":    new(repository.FrpRule),
-	"frp-token":   new(repository.FrpToken),
-	"mail-domain": new(repository.MailDomain),
-	"settings":    new(repository.Settings),
-	"auto-login":  new(repository.AutoLogin),
+	"user":           new(repository.User),
+	"permission":     new(repository.Permission),
+	"group":          new(repository.Group),
+	"frp-rule":       new(repository.FrpRule),
+	"frp-token":      new(repository.FrpToken),
+	"mail-domain":    new(repository.MailDomain),
+	"outlook-domain": new(repository.OutlookDomain),
+	"settings":       new(repository.Settings),
+	"auto-login":     new(repository.AutoLogin),
 }
 
 func createTable(name string) {
@@ -42,7 +43,7 @@ func dropTable(name string) {
 	if _, err := repo.Drop(); err != nil {
 		log.Fatal("Failed to drop table: " + err.Error())
 	}
-	log.Println("Table" + name + " dropped successfully")
+	log.Println("Table " + name + " dropped successfully")
 }
 func addDbCmd(rootCmd *cobra.Command) {
 	dbCmd := &cobra.Command{
