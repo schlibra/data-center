@@ -207,6 +207,11 @@ const menuOptions = computed(() => [
     icon: renderIcon(OutlookIcon),
     children: [
       {
+        label: '分组管理',
+        key: '/outlook/domain',
+        icon: renderIcon(ListIcon)
+      },
+      {
         label: '邮箱列表',
         key: '/outlook/list',
         icon: renderIcon(ListIcon),
