@@ -61,12 +61,12 @@ func ListOutlookMessageService(c *gin.Context, domain int, record string) {
 			var results []H
 			for _, item := range result.Value {
 				results = append(results, H{
-					"From":         item.From,
-					"Sender":       item.Sender,
-					"Subject":      item.Subject,
-					"Body":         item.Body,
-					"Preview":      item.BodyPreview,
-					"SentDateTime": item.SentDateTime,
+					"from":         item.From,
+					"sender":       item.Sender,
+					"subject":      item.Subject,
+					"body":         item.Body,
+					"preview":      item.BodyPreview,
+					"sentDateTime": item.SentDateTime,
 				})
 			}
 			sendJson(c, 200, "success", results)
