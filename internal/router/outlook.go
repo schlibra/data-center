@@ -16,17 +16,13 @@ func initOutlookDomainRouter(router *gin.RouterGroup) {
 }
 func initOutlookListRouter(router *gin.RouterGroup) {
 	list := router.Group("/list")
-	list.GET("/", outlook.ListOutlookHandler)
-	list.GET("/:id", outlook.GetOutlookHandler)
-	list.POST("/", outlook.CreateOutlookHandler)
-	list.PUT("/:id", outlook.UpdateOutlookHandler)
-	list.DELETE("/:id", outlook.DeleteOutlookHandler)
+	list.GET("/:domain", outlook.ListOutlookHandler)
+	list.GET("/:domain/:record", outlook.GetOutlookHandler)
 }
 
 func initOutlookMessageRouter(router *gin.RouterGroup) {
 	message := router.Group("/message")
-	message.GET("/", outlook.ListOutlookMessageHandler)
-	message.GET("/:id", outlook.GetOutlookMessageHandler)
+	message.GET("/:domain/:record", outlook.ListOutlookMessageHandler)
 }
 
 func initOutlookRouter(router *gin.RouterGroup) {

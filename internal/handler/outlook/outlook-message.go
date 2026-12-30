@@ -8,11 +8,7 @@ import (
 
 func ListOutlookMessageHandler(c *gin.Context) {
 	checkPermission(c, "outlook.message")
-	outlook.ListOutlookMessageService(c)
-}
-
-func GetOutlookMessageHandler(c *gin.Context) {
-	checkPermission(c, "outlook.message")
-	id := getId(c)
-	outlook.GetOutlookMessageService(c, id)
+	domain := getDomain(c)
+	record := getRecord(c)
+	outlook.ListOutlookMessageService(c, domain, record)
 }
