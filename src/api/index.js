@@ -159,6 +159,20 @@ import {
   updateAdminAutoLogin,
   deleteAdminAutoLogin,
 } from "@/api/autologin/admin-autologin.js"
+import {
+  getOutlookDomain,
+  listOutlookDomain,
+  createOutlookDomain,
+  updateOutlookDomain,
+  deleteOutlookDomain,
+} from "@/api/outlook/outlook-domain.js"
+import {
+  getOutlookList,
+  listOutlookList
+} from "@/api/outlook/outlook-list.js"
+import {
+  listOutlookMessage
+} from "@/api/outlook/outlook-message.js"
 
 export {
   getAdminGroupList,
@@ -272,4 +286,12 @@ export {
   createAdminAutoLogin,
   updateAdminAutoLogin,
   deleteAdminAutoLogin,
+  getOutlookDomain,
+  listOutlookDomain,
+  createOutlookDomain,
+  updateOutlookDomain,
+  deleteOutlookDomain,
+  listOutlookList,
+  listOutlookMessage,
+  getOutlookList,
 }
