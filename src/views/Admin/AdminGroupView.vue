@@ -1,6 +1,6 @@
 <script setup>
-import { NButton, NFlex, NSwitch, useDialog, useLoadingBar, useMessage } from 'naive-ui'
-import {computed, h, onMounted, onUnmounted, ref} from 'vue'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   createAdminGroup, deleteAdminGroup,
   getAdminGroupList,
@@ -9,7 +9,7 @@ import {
   updateAdminGroup,
 } from '@/api'
 import { useAdminGroupStore, useAdminPermissionStore, useUserStore } from '@/stores'
-import {event} from "@/utils/event.js";
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const message = useMessage()
@@ -48,70 +48,48 @@ const dialogError = (content) => {
   })
   loadingBar.error()
 }
-const columns = [
+const headers = [
   {
     title: 'ID',
     key: 'id',
     width: 60,
+    sortable: false,
   },
   {
     title: '用户组名',
     key: 'name',
     width: 100,
+    sortable: false,
   },
   {
     title: '管理员',
     key: 'admin',
     width: 100,
-    render(row) {
-      return h(NSwitch, {
-        value: row.admin === 1,
-      })
-    },
+    sortable: false,
   },
   {
     title: '权限数量',
     key: 'permission',
     width: 100,
-    render(row) {
-      try {
-        let permissionList = JSON.parse(row.permission)
-        return h('span', {}, permissionList.length)
-      } catch (e) {
-        return h('span', {}, '0')
-      }
-    },
+    sortable: false,
   },
   {
     title: '操作',
     key: 'action',
     width: 150,
-    render(row) {
-      return h(NFlex, {}, [
-        h(
-          NButton,
-          {
-            type: 'primary',
-            onClick() {
-              openUpdateModal(row)
-            },
-          },
-          '编辑',
-        ),
-        h(
-          NButton,
-          {
-            type: 'error',
-            onClick() {
-              deleteGroup(row)
-            },
-          },
-          '删除',
-        ),
-      ])
-    },
+    sortable: false,
   },
 ]
+
+function permissionCount(row) {
+  try {
+    let permissionList = JSON.parse(row.permission)
+    return permissionList.length
+  } catch (e) {
+    return 0
+  }
+}
+
 function openCreateModal() {
   groupId.value = ''
   groupName.value = ''
@@ -236,49 +214,121 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">管理员 用户组管理</n-h1>
-    </template>
-    <n-flex>
-      <n-button size="large" type="primary" @click="openCreateModal()">创建用户组</n-button>
-      <n-data-table :data="adminGroup.groups" :columns="columns"></n-data-table>
-    </n-flex>
-  </n-card>
-  <n-modal v-model:show="showModal">
-    <n-card size="large" style="max-width: 400px">
-      <template #header>
-        <n-h1>{{ createGroup ? '创建' : '编辑' }}用户组</n-h1>
-      </template>
-      <n-form>
-        <n-form-item label="ID" v-if="!createGroup">
-          <n-input :value="groupId" disabled readonly></n-input>
-        </n-form-item>
-        <n-form-item label="用户组名">
-          <n-input v-model:value="groupName"></n-input>
-        </n-form-item>
-        <n-form-item label="管理员">
-          <n-switch v-model:value="groupAdmin"></n-switch>
-        </n-form-item>
-        <n-form-item label="权限">
-          <n-scrollbar style="max-height: calc(100vh - 600px)">
-            <n-tree
-              v-model:checked-keys="permission"
-              default-expand-all
-              checkable
-              :data="permissionTree"
-            ></n-tree>
-          </n-scrollbar>
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-flex justify="end">
-          <n-button size="large" @click="showModal = false">取消</n-button>
-          <n-button size="large" type="primary" @click="submitModal()">确定</n-button>
-        </n-flex>
-      </template>
-    </n-card>
-  </n-modal>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">管理员 用户组管理</v-card-title>
+    <v-card-text class="pt-4">
+      <div class="page-card-toolbar">
+        <v-btn size="large" color="primary" @click="openCreateModal()">创建用户组</v-btn>
+      </div>
+      <v-data-table
+        :headers="headers"
+        :items="adminGroup.groups"
+        item-value="id"
+        density="compact"
+        hover
+      >
+        <template #item.admin="{ item }">
+          <v-switch
+            :model-value="item.admin === 1"
+            color="primary"
+            density="compact"
+            hide-details
+            disabled
+          />
+        </template>
+        <template #item.permission="{ item }">
+          {{ permissionCount(item) }}
+        </template>
+        <template #item.action="{ item }">
+          <div class="d-flex ga-2">
+            <v-btn size="small" color="primary" @click="openUpdateModal(item)">编辑</v-btn>
+            <v-btn size="small" color="error" @click="deleteGroup(item)">删除</v-btn>
+          </div>
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="showModal" max-width="480">
+    <v-card rounded="lg">
+      <v-card-title class="dialog-title">{{ createGroup ? '创建' : '编辑' }}用户组</v-card-title>
+      <v-card-text class="pt-4">
+        <div class="d-flex flex-column ga-3">
+          <v-text-field
+            v-if="!createGroup"
+            :model-value="groupId"
+            label="ID"
+            variant="outlined"
+            density="comfortable"
+            disabled
+            readonly
+          />
+          <v-text-field
+            v-model="groupName"
+            label="用户组名"
+            variant="outlined"
+            density="comfortable"
+          />
+          <div class="d-flex align-center ga-3">
+            <span>管理员</span>
+            <v-switch v-model="groupAdmin" color="primary" hide-details density="compact" />
+          </div>
+          <div>
+            <div class="form-label">权限</div>
+            <div class="permission-tree">
+              <div v-for="group in permissionTree" :key="group.key" class="permission-group">
+                <div class="d-flex align-center ga-2">
+                  <v-checkbox-btn :model-value="true" color="primary" density="compact" hide-details disabled />
+                  <span class="font-weight-medium">{{ group.label }}</span>
+                </div>
+                <div class="permission-children">
+                  <v-checkbox
+                    v-for="child in group.children"
+                    :key="child.key"
+                    v-model="permission"
+                    :value="child.key"
+                    :label="child.label"
+                    color="primary"
+                    density="compact"
+                    hide-details
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </v-card-text>
+      <v-card-actions class="pa-4 pt-0 justify-end ga-2">
+        <v-btn size="large" variant="text" @click="showModal = false">取消</v-btn>
+        <v-btn size="large" color="primary" variant="flat" @click="submitModal()">确定</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
-<style scoped></style>
+<style scoped>
+.dialog-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px 24px 0;
+}
+
+.permission-tree {
+  max-height: calc(100vh - 600px);
+  min-height: 120px;
+  overflow-y: auto;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.permission-group + .permission-group {
+  margin-top: 8px;
+}
+
+.permission-children {
+  padding-left: 28px;
+  display: flex;
+  flex-direction: column;
+}
+</style>

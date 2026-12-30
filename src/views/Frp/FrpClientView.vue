@@ -1,30 +1,20 @@
 <script setup>
-import {h, onMounted, onUnmounted} from 'vue'
-import { NTag, useDialog, useLoadingBar } from 'naive-ui'
+import { onMounted, onUnmounted } from 'vue'
+import { useDialog, useLoadingBar } from '@/utils/feedback.js'
 import { getFrpClientList, getUserInfo } from '@/api'
 import { useFrpClientStore, useUserStore } from '@/stores'
-import {event} from "@/utils/event.js";
+import { event } from '@/utils/event.js'
 
 const dialog = useDialog()
 const loadingBar = useLoadingBar()
 const user = useUserStore()
 const frpClient = useFrpClientStore()
-const columns = [
+
+const headers = [
   {
     title: '状态',
     key: 'online',
     width: 70,
-    render(row) {
-      return h(
-        NTag,
-        {
-          size: 'large',
-          type: row.online ? 'success' : 'default',
-          round: true,
-        },
-        row.online ? '在线' : '离线',
-      )
-    },
   },
   {
     title: 'Token',
@@ -55,28 +45,26 @@ const columns = [
     title: '首次连接时间',
     key: 'firstConnectedAt',
     width: 200,
-    render(row) {
-      const time = new Date()
-      time.setTime(row.firstConnectedAt * 1000)
-      return h('span', {}, time.toLocaleString())
-    },
   },
   {
     title: '上次连接时间',
     key: 'lastConnectedAt',
     width: 200,
-    render(row) {
-      const time = new Date()
-      time.setTime(row.lastConnectedAt * 1000)
-      return h('span', {}, time.toLocaleString())
-    },
   },
 ]
+
+function formatTime(ts) {
+  if (!ts) return '-'
+  const time = new Date()
+  time.setTime(ts * 1000)
+  return time.toLocaleString()
+}
+
 const dialogError = content => {
   dialog.error({
-    title: "数据获取失败",
+    title: '数据获取失败',
     content,
-    positiveText: "确定"
+    positiveText: '确定'
   })
   loadingBar.error()
 }
@@ -112,12 +100,33 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <n-card size="large">
-    <template #header>
-      <n-h1 prefix="bar">Frp 客户端管理</n-h1>
-    </template>
-    <n-data-table :data="frpClient.client" :columns="columns"></n-data-table>
-  </n-card>
+  <v-card rounded="lg" elevation="2">
+    <v-card-title class="page-title">Frp 客户端管理</v-card-title>
+    <v-card-text class="pt-4">
+      <v-data-table
+        :headers="headers"
+        :items="frpClient.client"
+        item-value="clientID"
+        density="compact"
+        hover
+      >
+        <template #item.online="{ item }">
+          <v-chip
+            size="small"
+            rounded="pill"
+            variant="tonal"
+            :color="item.online ? 'success' : 'grey'"
+          >
+            {{ item.online ? '在线' : '离线' }}
+          </v-chip>
+        </template>
+        <template #item.firstConnectedAt="{ item }">
+          {{ formatTime(item.firstConnectedAt) }}
+        </template>
+        <template #item.lastConnectedAt="{ item }">
+          {{ formatTime(item.lastConnectedAt) }}
+        </template>
+      </v-data-table>
+    </v-card-text>
+  </v-card>
 </template>
-
-<style scoped></style>
