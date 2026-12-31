@@ -69,7 +69,7 @@ function openMessage(item) {
 }
 
 function previewText(item) {
-  return (item.preview || '').substr(1, 100)
+  return (item.preview || '').slice(0, 100)
 }
 
 async function loadUserInfo() {

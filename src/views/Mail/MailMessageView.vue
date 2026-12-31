@@ -71,7 +71,7 @@ function injectStyle(html) {
   return html.replace('<head>', `<head><style>html, body {background-color: #cecece !important;}</style>`)
 }
 function previewText(item) {
-  return (item.body?.text || '').substr(1, 100)
+  return (item.body?.text || '').slice(0, 100)
 }
 async function loadUserInfo() {
   const [status, data] = await getUserInfo()
