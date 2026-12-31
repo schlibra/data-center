@@ -4,10 +4,12 @@ import router from '@/router/index.js'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { event } from '@/utils/event.js'
 import { useOutlookDomainStore, useOutlookListStore, useOutlookMessageStore, useUserStore } from '@/stores/index.js'
-import { useDialog, useLoadingBar } from '@/utils/feedback.js'
+import { useDialog, useLoadingBar, useMessage } from '@/utils/feedback.js'
+import { copyText } from '@/utils/clipboard.js'
 
 const dialog = useDialog()
 const loadingBar = useLoadingBar()
+const message = useMessage()
 
 const outlookDomainSelectOptions = computed(() => outlookDomain.domain.map(item => {
   return {
@@ -35,6 +37,20 @@ const user = useUserStore()
 const outlookDomain = useOutlookDomainStore()
 const outlookList = useOutlookListStore()
 const outlookMessage = useOutlookMessageStore()
+
+const selectedMailAddress = computed(() => {
+  return outlookList.mail.find(item => item.id === outlookMessage.mailRecord)?.email || ''
+})
+
+async function copyMailAddress() {
+  if (!selectedMailAddress.value) return
+  const ok = await copyText(selectedMailAddress.value)
+  if (ok) {
+    message.success('邮箱地址已复制')
+  } else {
+    message.error('复制失败，请手动复制')
+  }
+}
 
 const showModal = ref(false)
 const mailHtml = ref('')
@@ -172,6 +188,15 @@ onUnmounted(() => {
           style="max-width: 300px"
           @update:model-value="loadDataList()"
         />
+        <v-btn
+          color="primary"
+          variant="tonal"
+          prepend-icon="mdi-content-copy"
+          :disabled="!selectedMailAddress"
+          @click="copyMailAddress()"
+        >
+          复制邮箱地址
+        </v-btn>
       </div>
       <v-list bordered class="mail-list">
         <template v-for="(item, index) in outlookMessage.message" :key="item.id">
